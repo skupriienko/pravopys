@@ -1,0 +1,91 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pravopys"
+version = "1.0.0"
+description = "Ruff-inspired Ukrainian Orthography 2026 (SDM §§ 1-168) Linter, Formatter, Rust C-ABI Scanner, LSP & 12-Tool MCP Server"
+readme = "README.md"
+authors = [
+  { name = "Serhii Kupriienko", email = "61395455+skupriienko@users.noreply.github.com" }
+]
+license = "MIT"
+requires-python = ">=3.10"
+keywords = [
+  "ukrainian",
+  "orthography",
+  "pravopys",
+  "linter",
+  "formatter",
+  "ruff",
+  "nlp",
+  "rust",
+  "lsp",
+  "mcp"
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Education",
+  "Intended Audience :: Science/Research",
+  "Natural Language :: Ukrainian",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Rust",
+  "Topic :: Software Development :: Quality Assurance",
+  "Topic :: Text Processing :: Linguistic",
+  "Typing :: Typed"
+]
+dependencies = []
+
+[project.optional-dependencies]
+docx = ["python-docx>=1.1.0"]
+dev = [
+  "pytest>=8.0.0",
+  "hypothesis>=6.100.0",
+  "ruff>=0.4.0",
+  "mypy>=1.10.0"
+]
+
+[project.scripts]
+pravopys = "pravopys.cli:main"
+
+[project.urls]
+Homepage = "https://skupriienko.github.io/#tab-pravopys"
+Repository = "https://github.com/skupriienko/pravopys.git"
+Issues = "https://github.com/skupriienko/pravopys/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+pravopys = ["py.typed", "data/*.json"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+pythonpath = ["src"]
+addopts = "-ra -q --strict-markers"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "S"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S404", "S603"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_return_any = true
+warn_unused_configs = true

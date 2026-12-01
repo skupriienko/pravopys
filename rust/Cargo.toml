@@ -1,0 +1,16 @@
+[package]
+name = "pravopys_rs"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+description = "Zero-dependency Rust C-ABI lexical scanner and span masker for Ukrainian Orthography 2026 (pravopys)"
+
+[lib]
+name = "pravopys_rs"
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

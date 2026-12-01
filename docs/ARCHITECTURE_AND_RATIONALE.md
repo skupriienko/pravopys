@@ -1,0 +1,34 @@
+# Architecture & First-Principles Rationale
+
+This document explains `pravopys`'s core engineering decisions across five ordered layers: CS fundamentals, failure modes, trade-offs, runtime mechanics, and SDK edge cases.
+
+## 1. CS / Unicode / Protocol Fundamentals
+
+Natural-language linters over Markdown, MediaWiki, and source documentation operate on mixed UTF-8 byte streams containing both natural prose and formal sub-languages (fenced code, URLs, LaTeX math, MediaWiki templates, `[1]` citations). Tokenizing prose directly without first computing a disjoint **protected-span interval set** (`[start_i, end_i)`) corrupts code identifiers and URLs. `pravopys` models linting as a two-phase deterministic pass:
+1. **Linear `O(N)` UTF-8 DFA scan** (Rust C-ABI kernel or 1:1 Python fallback) producing sorted, non-overlapping protected intervals, mixed-script homoglyph tokens, non-Ukrainian Cyrillic hits, and typographic spans.
+2. **Span-isolated rule evaluation & non-overlapping edit application** (`s >= last_end`), followed by an idempotent formatter satisfying `format(format(x)) == format(x)`.
+
+## 2. Threat Model & Failure Modes
+
+- **Silent Code/Citation Corruption:** Replacing straight quotes, hyphens, or `"project"` inside `` `code` ``, `https://...`, or `[1]` breaks executable snippets and bibliographic anchors. Guarded by Law 02 (`LAW_02_SPAN_ISOLATION`).
+- **Unicode NFD/NFC Drift:** Stripping combining acute/grave stress marks (`U+0301` / `U+0300`) via NFD decomposition without re-normalizing to NFC splits `й` (`U+0439`) into `и + U+0306` and `ї` (`U+0457`) into `і + U+0308`, breaking exact dictionary lookups. `strip_stress()` enforces NFC round-trip normalization.
+- **Overlapping Rewrite Divergence:** Applying multiple regex substitutions sequentially can loop or shift byte offsets. `pravopys` sorts candidate `TextEdit` spans by `(start, end)`, drops overlapping edits deterministically, and verifies idempotency via Hypothesis property tests.
+- **Machine Wire Corruption:** Running prose formatting on JSON-RPC, SQL, QUIPU, or QLOOM payloads corrupts wire framing. Guarded by Law 01 (`LAW_01_WIRE_BOUNDARY_GUARD`).
+
+## 3. Engineering Trade-Offs & Major-Version Compatibility
+
+- **Zero Runtime Dependencies (`dependencies = []`) vs Heavy NLP Stacks:** Neural taggers add hundreds of megabytes of wheel weight and non-deterministic latency. `pravopys` chooses zero-dependency Python 3.10+ (`tomllib` stdlib on 3.11+, lightweight stdlib TOML fallback on 3.10) plus an optional `std`-only Rust `cdylib` (`libpravopys_rs.so` via `ctypes`).
+- **Safe vs Unsafe Fix Separation:** Orthographic typos (`проект` -> `проєкт`, `ганок` -> `ґанок`) are marked `FixSafety.SAFE`, whereas context-dependent euphony (`у/в`) and morphological calques (`INF104`, `INF116`) require explicit `--unsafe-fixes`.
+- **Variant Policy Isolation:** The 2026 Standard allows parallel doublets (e.g., `індик`/`индик`, `кафедра`/`катедра`, `ефір`/`етер`). Default `general` uses `variant-policy = "preserve"` to avoid stylistic churn, while `vue-manuscript` enforces `"academic-main"`.
+
+## 4. Language Runtime & Stdlib Implementation
+
+- **Rust C-ABI (`ctypes`):** `libpravopys_rs.so` exports `pravopys_scan_utf8(ptr, len) -> *mut c_char` and `pravopys_free_buf(ptr)` using `CString::into_raw()` / `CString::from_raw()`. Python copies the UTF-8 JSON buffer via `ctypes.string_at()` and immediately frees the Rust heap allocation in a `finally` block.
+- **Direct Stdio Framing (Zero Shell Interpolation):** CLI and LSP/MCP stdio servers read/write explicit `Content-Length` framed or newline-delimited UTF-8 JSON-RPC 2.0 messages directly over `sys.stdin.buffer` / `sys.stdout.buffer` without shell sub-processes.
+- **TOML Discovery:** Walks parent directories with `Path.resolve().parents` and opens config files with explicit UTF-8 encoding and bounded exception handling (`OSError`, `ValueError`).
+
+## 5. SDK Use Cases & Edge Cases
+
+- **Inline Suppressions:** `# pravopys: noqa: CODE` and `<!-- pravopys: noqa -->` suppress diagnostics per line, while `# pravopys: fmt: skip` and `<!-- pravopys: fmt: off/on -->` isolate unformatted blocks.
+- **Stress-Marked Encyclopedic Headwords:** `U+0301` marks in VUE headwords (`Борзна́ — місто`) are stripped during orthographic lookup so stressed words still match rules, while `VUE001` checks that the headword actually carries `U+0301`.
+- **Range Formatting:** `--range 10:1-25:1` formats only the requested line/column slice while preserving surrounding bytes.

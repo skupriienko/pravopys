@@ -1,0 +1,160 @@
+# pravopys
+
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+[![Rust: 2021 cdylib](https://img.shields.io/badge/rust-cdylib%20%2B%20std-orange.svg)](rust/Cargo.toml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Dependencies: Zero](https://img.shields.io/badge/dependencies-0%20(pure%20stdlib)-10b981.svg)](#installation)
+[![Standard: 2026 §§ 1–168](https://img.shields.io/badge/SDM--2026-%C2%A7%C2%A7%201--168%20(100%25)-0ea5e9.svg)](docs/RULES_REFERENCE.md)
+[![MCP: 12 Stdio Tools](https://img.shields.io/badge/MCP-12%20Stdio%20Tools-6366f1.svg)](docs/INTEGRATIONS.md#mcp-server-setup)
+
+**A Ruff-inspired Ukrainian Orthography 2026 linter, idempotent formatter, Stdio LSP server, and 12-tool MCP engine — built in pure Python 3.10+ with an optional zero-crate Rust C-ABI scanner.**
+
+**`pravopys` (`v1.0.0`)** compiles all **168 paragraphs (`§§ 1–168`)** and **8,942 `Покажчик` index entries** of the official 2026 State Language Standard (*Український правопис*, NKSCDM Decision No. 47 / CMU Resolution No. 437) into a deterministic, span-safe verification ecosystem modeled after [Astral Ruff](https://docs.astral.sh/ruff/). It preserves Markdown code blocks, URLs, LaTeX math, MediaWiki syntax, and `[1]` citations untouched while flagging and fixing orthographic, morphological, lexical, euphonic, typographic, and encyclopedic (VUE) violations.
+
+**[Tutorial](docs/TUTORIAL.md)** · **[Rules Reference (§§ 1–168)](docs/RULES_REFERENCE.md)** · **[Configuration & Settings](docs/CONFIGURATION_AND_SETTINGS.md)** · **[Integrations (LSP / MCP / CI)](docs/INTEGRATIONS.md)** · **[Architecture & Rationale](docs/ARCHITECTURE_AND_RATIONALE.md)** · **[Specification & Limitations](docs/SPECIFICATION_AND_LIMITATIONS.md)**
+
+---
+
+## Before & After in One Deterministic Pass
+
+```text
+RAW DRAFT:
+Цей проект обєктно-орієнтованого веб-сайту обєднав пів-Києва,
+пів’яблука, грунтовий ганок, тиждневий звіт, группа експертів,
+самий кращий вибір за 10 млн. у 2010-2026 рр. з `code` [1].
+
+FIXED & FORMATTED (`pravopys check --fix` + `pravopys format`):
+Цей проєкт об’єктно-орієнтованого вебсайту об’єднав пів Києва,
+пів яблука, ґрунтовий ґанок, тижневий звіт, група експертів,
+найкращий вибір за 10 млн у 2010–2026 рр. з `code` [1].
+```
+
+Notice that inline code `` `code` `` and citation `[1]` stay byte-identical.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TD
+    IN["Input Text (.md, .txt, .wiki, .docx, stdin)"] --> WIRE{"Machine Wire Format?"}
+    WIRE -->|"JSON-RPC / SQL / QLOOM / QUIPU"| BYPASS["Bypass Untouched (Law 01)"]
+    WIRE -->|"Ukrainian Prose"| RUST["Rust C-ABI / Python O(N) Scanner"]
+    RUST --> SPANS["Protected Spans (Code, URL, LaTeX, Wiki, Citations)"]
+    SPANS --> LINT["16 Rule Prefixes (VOW..VUE) covering §§ 1–168"]
+    LINT --> FMT["Idempotent Span-Safe Formatter"]
+    FMT --> FSM["7-Law Orthographic FSM + SVG Scorecard + SHA-256 Receipt"]
+```
+
+---
+
+## Installation
+
+Install directly from GitHub (`Python 3.10+`, `dependencies = []`):
+
+```bash
+pip install "git+https://github.com/skupriienko/pravopys.git"
+```
+
+For local development with the optional `std`-only Rust C-ABI accelerator:
+
+```bash
+git clone https://github.com/skupriienko/pravopys.git
+cd pravopys
+cargo build --release --manifest-path rust/Cargo.toml
+pip install -e ".[dev]"
+```
+
+---
+
+## 30-Second Quickstart
+
+### CLI (Ruff-Compatible Ergonomics)
+
+```bash
+# Lint files or directories (or '-' for stdin)
+pravopys check docs/ --output-format concise
+pravopys check article.md --fix --diff
+
+# Check or apply idempotent typographic formatting
+pravopys format docs/ --check
+pravopys format article.md --range 1:1-20:1
+
+# Inspect rules, defaults, preview rules, and 8,942-entry Покажчик
+pravopys default-rules
+pravopys preview
+pravopys rule APO007
+pravopys index пів
+pravopys section 36
+
+# Export JSON Schema or inspect resolved config
+pravopys config --schema
+pravopys config --profile vue-manuscript
+
+# Launch Stdio LSP or 12-tool Stdio MCP server
+pravopys server
+pravopys mcp
+```
+
+### Python SDK
+
+```python
+from pravopys import check_text, format_text, lookup_index, preset_defaults, run_pravopys_chain
+
+res = check_text("Цей проект обєднав пів-Києва у 2010-2026 рр.", fix=True)
+print(res.fixed_text)
+# Цей проєкт об’єднав пів Києва у 2010–2026 рр.
+
+formatted = format_text('Тест - "лапки" , слово  слово.')
+print(formatted)
+# Тест — «лапки», слово слово.
+
+entries = lookup_index("пів", limit=5)
+chain = run_pravopys_chain("Борзна — місто.", profile="vue-manuscript")
+```
+
+---
+
+## Rule Families (100% Coverage of SDM-2026 `§§ 1–168`)
+
+| Prefix | Domain | Official Standard Mapping |
+| :--- | :--- | :--- |
+| `VOW` | Vowels (`і/и/е/о/а`, `и` on word start, alternation) | §§ 1–5, 8–22 |
+| `CON` | Consonants (`ґ`, assimilation, `чн`/`шн`) | §§ 6, 38 |
+| `EUP` | Euphony (`у/в`, `і/й/та`, `з/із/зі`) | §§ 23–25 |
+| `APO` | Apostrophe (`м’яч`, `об’єкт`, `пів’яблука`) | §§ 7, 138 |
+| `SFT` | Soft sign (`ь`) | §§ 26–27 |
+| `ALT` | Consonant simplification & gemination | §§ 28–30 |
+| `FOR` | Compounding, prefixoids, `пів` | §§ 35–42 |
+| `PRE` | Prefixes (`з-/с-`, `роз-/без-`, `пре-/при-`) | §§ 31–34 |
+| `SUF` | Suffixes & patronymics | §§ 43–55, 143 |
+| `CMP` | Complex orthograms & hyphenation | §§ 35–42 |
+| `CAP` | Capitalization & DSTU 3582:2013 abbreviations | §§ 56–65 |
+| `INF` | Inflection, degrees, morphological calques | §§ 66–119 |
+| `LOAN` | Loanwords (`проєкт`, `г/ґ`, `т/ф`, `аудієнція`) | §§ 120–139 |
+| `PRP` | Proper names & Ukrainian surnames | §§ 140–152 |
+| `PNC` | Punctuation & spacing | §§ 153–168 |
+| `TYP` | Typography (`’` U+2019, `« »`, `—`, `–`, homoglyphs) | Editorial Typographic Canon |
+| `VAR` | Parallel norm policy (`preserve` / `academic-main` / `consistent-per-doc`) | SDM-2026 Doublet Variants |
+| `VUE` | Great Ukrainian Encyclopedia Canon (`U+0301`, NPOV, DSTU 8302:2015) | VUE Editorial Standards |
+
+See [`docs/RULES_REFERENCE.md`](docs/RULES_REFERENCE.md) for the complete reference and [`docs/CONFIGURATION_AND_SETTINGS.md`](docs/CONFIGURATION_AND_SETTINGS.md) for `pravopys.toml` / `[tool.pravopys]` settings.
+
+---
+
+## MCP Server (12 Tools)
+
+Add to any MCP client (Antigravity, Claude Desktop, Cursor):
+
+```json
+{
+  "mcpServers": {
+    "pravopys": {
+      "command": "pravopys",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+Tools exposed: `pravopys_check`, `pravopys_format`, `pravopys_chain`, `pravopys_rule`, `pravopys_rules_list`, `pravopys_index_lookup`, `pravopys_section_lookup`, `pravopys_fsm_audit`, `pravopys_fsm_fuzz`, `pravopys_config`, `pravopys_scorecard_svg`, `pravopys_benchmark`.
