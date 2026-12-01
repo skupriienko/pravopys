@@ -146,7 +146,7 @@ MCP_TOOLS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "pravopys_benchmark",
-        "description": "Benchmark Rust C-ABI scanner vs pure-Python fallback latency.",
+        "description": "Benchmark Pure Safe Rust (#![forbid(unsafe_code)]) scanner vs pure-Python fallback latency.",
         "inputSchema": {
             "type": "object",
             "properties": {

@@ -1,16 +1,19 @@
-"""ctypes bridge to the zero-dependency Rust C-ABI scanner with 1:1 Python fallback."""
+"""Safe subprocess bridge to the #![forbid(unsafe_code)] `pravopys-rs` binary with 1:1 Python fallback."""
 
 from __future__ import annotations
 
-import ctypes
+import atexit
 import json
+import os
 import re
-import sys
+import shutil
+import subprocess  # noqa: S404
+import threading
 from pathlib import Path
 from typing import Any
 
-_LIB: ctypes.CDLL | None = None
-_LOAD_ATTEMPTED = False
+_LOCK = threading.Lock()
+_WORKER: subprocess.Popen[bytes] | None = None
 
 _RE_URL = re.compile(r"https?://[^\s)\]}>\"']+")
 _RE_MEDIAWIKI = re.compile(r"\[\[[^\]]*\]\]|\{\{[^}]*\}\}")
@@ -21,46 +24,117 @@ _RE_WORD = re.compile(r"[A-Za-z\u0400-\u04FF\u0301\u0300’']+")
 _RUSSIAN_ONLY = frozenset("ыэъёЫЭЪЁ")
 
 
-def _candidate_lib_paths() -> list[Path]:
+def _find_rust_binary() -> Path | None:
     pkg_dir = Path(__file__).resolve().parent
     repo_root = pkg_dir.parent.parent
-    ext = ".dylib" if sys.platform == "darwin" else (".dll" if sys.platform == "win32" else ".so")
-    prefix = "" if sys.platform == "win32" else "lib"
-    fname = f"{prefix}pravopys_rs{ext}"
-    return [
-        pkg_dir / fname,
-        repo_root / "rust" / "target" / "release" / fname,
-        repo_root / "rust" / "target" / "debug" / fname,
+    bin_name = "pravopys-rs.exe" if os.name == "nt" else "pravopys-rs"
+    candidates = [
+        pkg_dir / bin_name,
+        repo_root / "rust" / "target" / "release" / bin_name,
+        repo_root / "rust" / "target" / "debug" / bin_name,
     ]
-
-
-def _load_rust_lib() -> ctypes.CDLL | None:
-    global _LIB, _LOAD_ATTEMPTED
-    if _LOAD_ATTEMPTED:
-        return _LIB
-    _LOAD_ATTEMPTED = True
-    for candidate in _candidate_lib_paths():
+    for candidate in candidates:
         if candidate.is_file():
-            try:
-                lib = ctypes.CDLL(str(candidate))
-                lib.pravopys_scan_utf8.argtypes = [ctypes.c_char_p, ctypes.c_size_t]
-                lib.pravopys_scan_utf8.restype = ctypes.c_void_p
-                lib.pravopys_free_buf.argtypes = [ctypes.c_void_p]
-                lib.pravopys_free_buf.restype = None
-                _LIB = lib
-                return _LIB
-            except OSError:
-                continue
-    return None
+            return candidate
+    found = shutil.which(bin_name)
+    return Path(found) if found else None
+
+
+def _close_rust_worker() -> None:
+    global _WORKER
+    proc = _WORKER
+    _WORKER = None
+    if proc is None:
+        return
+    try:
+        if proc.stdin is not None:
+            proc.stdin.close()
+    except OSError:
+        pass
+    try:
+        if proc.stdout is not None:
+            proc.stdout.close()
+    except OSError:
+        pass
+    try:
+        if proc.poll() is None:
+            proc.terminate()
+            proc.wait(timeout=1.0)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+atexit.register(_close_rust_worker)
 
 
 def is_rust_available() -> bool:
-    """Return True when the native Rust C-ABI cdylib is loaded."""
-    return _load_rust_lib() is not None
+    """Return True when the pure safe Rust `pravopys-rs` binary is available."""
+    return _find_rust_binary() is not None
+
+
+def _ensure_worker(bin_path: Path) -> subprocess.Popen[bytes] | None:
+    global _WORKER
+    if _WORKER is not None and _WORKER.poll() is None:
+        return _WORKER
+    _close_rust_worker()
+    try:
+        _WORKER = subprocess.Popen(  # noqa: S603
+            [str(bin_path), "--worker"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+        )
+        return _WORKER
+    except OSError:
+        _WORKER = None
+        return None
+
+
+def _read_exact(stream: Any, size: int) -> bytes:
+    chunks: list[bytes] = []
+    remaining = size
+    while remaining > 0:
+        part = stream.read(remaining)
+        if not part:
+            break
+        chunks.append(part)
+        remaining -= len(part)
+    return b"".join(chunks)
+
+
+def _scan_via_worker(text: str) -> dict[str, Any] | None:
+    bin_path = _find_rust_binary()
+    if bin_path is None:
+        return None
+    raw_bytes = text.encode("utf-8")
+    header = f"{len(raw_bytes)}\n".encode("ascii")
+    with _LOCK:
+        proc = _ensure_worker(bin_path)
+        if proc is None or proc.stdin is None or proc.stdout is None:
+            return None
+        try:
+            proc.stdin.write(header)
+            proc.stdin.write(raw_bytes)
+            proc.stdin.flush()
+            resp_header = proc.stdout.readline()
+            if not resp_header:
+                _close_rust_worker()
+                return None
+            resp_len = int(resp_header.decode("ascii").strip())
+            payload = _read_exact(proc.stdout, resp_len)
+            if len(payload) != resp_len:
+                _close_rust_worker()
+                return None
+            parsed = json.loads(payload.decode("utf-8"))
+            if isinstance(parsed, dict) and "error" not in parsed:
+                return parsed
+        except (OSError, ValueError, json.JSONDecodeError):
+            _close_rust_worker()
+    return None
 
 
 def _python_scan_fallback(text: str) -> dict[str, Any]:
-    """Pure-Python 1:1 fallback matching the Rust C-ABI JSON schema."""
+    """Pure-Python 1:1 fallback matching the pure safe Rust JSON schema."""
     n = len(text)
     line_count = 0 if not text else text.count("\n") + 1
     protected: list[list[Any]] = []
@@ -148,18 +222,9 @@ def _python_scan_fallback(text: str) -> dict[str, Any]:
 
 
 def scan_text_fast(text: str, *, force_python: bool = False) -> dict[str, Any]:
-    """Scan UTF-8 text via Rust C-ABI when available, falling back to Python."""
+    """Scan UTF-8 text via the pure safe Rust `pravopys-rs` worker, falling back to Python."""
     if not force_python:
-        lib = _load_rust_lib()
-        if lib is not None:
-            raw_bytes = text.encode("utf-8")
-            ptr = lib.pravopys_scan_utf8(raw_bytes, len(raw_bytes))
-            if ptr:
-                try:
-                    c_val = ctypes.cast(ptr, ctypes.c_char_p).value
-                    if c_val:
-                        parsed: dict[str, Any] = json.loads(c_val.decode("utf-8"))
-                        return parsed
-                finally:
-                    lib.pravopys_free_buf(ptr)
+        res = _scan_via_worker(text)
+        if res is not None:
+            return res
     return _python_scan_fallback(text)

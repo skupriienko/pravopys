@@ -1,6 +1,6 @@
-use std::ffi::CString;
-use std::os::raw::c_char;
-use std::slice;
+#![forbid(unsafe_code)]
+
+use std::io::{self, BufRead, Write};
 use std::str;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -387,32 +387,35 @@ pub fn scan_text(text: &str) -> String {
     json
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn pravopys_scan_utf8(ptr: *const u8, len: usize) -> *mut c_char {
-    if ptr.is_null() {
-        let empty = CString::new("{}").unwrap_or_default();
-        return empty.into_raw();
-    }
-    let bytes = slice::from_raw_parts(ptr, len);
-    let text = match str::from_utf8(bytes) {
-        Ok(s) => s,
-        Err(_) => return CString::new("{\"error\":\"invalid_utf8\"}").unwrap_or_default().into_raw(),
-    };
-    let out = scan_text(text);
-    CString::new(out).unwrap_or_default().into_raw()
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn pravopys_free_buf(ptr: *mut c_char) {
-    if !ptr.is_null() {
-        let _ = CString::from_raw(ptr);
+pub fn run_stdio_worker<R: BufRead, W: Write>(mut reader: R, mut writer: W) -> io::Result<()> {
+    let mut header = String::new();
+    loop {
+        header.clear();
+        let n = reader.read_line(&mut header)?;
+        if n == 0 {
+            return Ok(());
+        }
+        let byte_len: usize = header
+            .trim()
+            .parse()
+            .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))?;
+        let mut buf = vec![0u8; byte_len];
+        reader.read_exact(&mut buf)?;
+        let out = match str::from_utf8(&buf) {
+            Ok(text) => scan_text(text),
+            Err(_) => String::from("{\"error\":\"invalid_utf8\"}"),
+        };
+        let resp_header = format!("{}\n", out.len());
+        writer.write_all(resp_header.as_bytes())?;
+        writer.write_all(out.as_bytes())?;
+        writer.flush()?;
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::ffi::CStr;
+    use std::io::Cursor;
 
     #[test]
     fn test_scan_protected_and_mixed_script() {
@@ -427,12 +430,13 @@ mod tests {
     }
 
     #[test]
-    fn test_c_abi_roundtrip() {
+    fn test_safe_stdio_worker_roundtrip() {
         let sample = "Привіт, світе!";
-        let ptr = unsafe { pravopys_scan_utf8(sample.as_ptr(), sample.len()) };
-        assert!(!ptr.is_null());
-        let cstr = unsafe { CStr::from_ptr(ptr) }.to_str().unwrap();
-        assert!(cstr.contains("\"cyrillic_word_count\":2"));
-        unsafe { pravopys_free_buf(ptr) };
+        let framed = format!("{}\n{}", sample.len(), sample);
+        let mut out = Vec::new();
+        run_stdio_worker(Cursor::new(framed.as_bytes()), &mut out).unwrap();
+        let reply = String::from_utf8(out).unwrap();
+        assert!(reply.contains("\"cyrillic_word_count\":2"));
+        assert!(reply.contains("\"backend\":\"rust\""));
     }
 }

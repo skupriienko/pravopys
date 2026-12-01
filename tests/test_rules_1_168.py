@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import subprocess
+from pathlib import Path
+
 from pravopys import (
     RULE_REGISTRY,
     check_text,
@@ -93,3 +96,37 @@ def test_euphony_ignores_stress_marks_and_variant_policy() -> None:
     assert check_text(text_var, config=preset_defaults("general")).passed is True
     res_acad = check_text(text_var, config=preset_defaults("academic"), fix=True, unsafe_fixes=True)
     assert res_acad.fixed_text == "Ця кафедра та ефір."
+
+
+def test_zero_unsafe_and_zero_c_abi_invariant() -> None:
+    root = Path(__file__).resolve().parent.parent
+    lib_rs = (root / "rust" / "src" / "lib.rs").read_text(encoding="utf-8")
+    main_rs = (root / "rust" / "src" / "main.rs").read_text(encoding="utf-8")
+    cargo_toml = (root / "rust" / "Cargo.toml").read_text(encoding="utf-8")
+    bridge_py = (root / "src" / "pravopys" / "rust_bridge.py").read_text(encoding="utf-8")
+
+    assert "#![forbid(unsafe_code)]" in lib_rs
+    assert "#![forbid(unsafe_code)]" in main_rs
+    for forbidden in ("unsafe ", "unsafe{", 'extern "C"', "cdylib", "ctypes"):
+        assert forbidden not in lib_rs
+        assert forbidden not in main_rs
+        assert forbidden not in cargo_toml
+        assert forbidden not in bridge_py
+
+    if is_rust_available():
+        from pravopys.rust_bridge import _find_rust_binary
+
+        bin_path = _find_rust_binary()
+        assert bin_path is not None and bin_path.is_file()
+        worker_res = scan_text_fast("Привіт, світе!", force_python=False)
+        assert worker_res["backend"] == "rust"
+        assert worker_res["cyrillic_word_count"] == 2
+        proc = subprocess.run(
+            [str(bin_path)],
+            input="Привіт, світе!".encode(),
+            capture_output=True,
+            check=True,
+            timeout=5.0,
+        )
+        assert b'"backend":"rust"' in proc.stdout
+

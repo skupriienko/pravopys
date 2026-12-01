@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pravopys"
 version = "1.0.0"
-description = "Ruff-inspired Ukrainian Orthography 2026 (SDM §§ 1-168) Linter, Formatter, Rust C-ABI Scanner, LSP & 12-Tool MCP Server"
+description = "Ruff-inspired Ukrainian Orthography 2026 (SDM §§ 1-168) Linter, Formatter, Pure Safe Rust Scanner, LSP & 12-Tool MCP Server"
 readme = "README.md"
 authors = [
   { name = "Serhii Kupriienko", email = "61395455+skupriienko@users.noreply.github.com" }

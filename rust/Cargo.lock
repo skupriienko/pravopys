@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "pravopys_rs"
+name = "pravopys-rs"
 version = "1.0.0"

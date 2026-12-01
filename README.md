@@ -1,13 +1,13 @@
 # pravopys
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![Rust: 2021 cdylib](https://img.shields.io/badge/rust-cdylib%20%2B%20std-orange.svg)](rust/Cargo.toml)
+[![Rust: 2021 (Pure Safe)](https://img.shields.io/badge/rust-safe%20%2B%200%20unsafe-orange.svg)](rust/Cargo.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Dependencies: Zero](https://img.shields.io/badge/dependencies-0%20(pure%20stdlib)-10b981.svg)](#installation)
 [![Standard: 2026 §§ 1–168](https://img.shields.io/badge/SDM--2026-%C2%A7%C2%A7%201--168%20(100%25)-0ea5e9.svg)](docs/RULES_REFERENCE.md)
 [![MCP: 12 Stdio Tools](https://img.shields.io/badge/MCP-12%20Stdio%20Tools-6366f1.svg)](docs/INTEGRATIONS.md#mcp-server-setup)
 
-**A Ruff-inspired Ukrainian Orthography 2026 linter, idempotent formatter, Stdio LSP server, and 12-tool MCP engine — built in pure Python 3.10+ with an optional zero-crate Rust C-ABI scanner.**
+**A Ruff-inspired Ukrainian Orthography 2026 linter, idempotent formatter, Stdio LSP server, and 12-tool MCP engine — built in pure Python 3.10+ with an optional zero-dependency Pure Safe Rust (`#![forbid(unsafe_code)]`) scanner.**
 
 **`pravopys` (`v1.0.0`)** compiles all **168 paragraphs (`§§ 1–168`)** and **8,942 `Покажчик` index entries** of the official 2026 State Language Standard (*Український правопис*, NKSCDM Decision No. 47 / CMU Resolution No. 437) into a deterministic, span-safe verification ecosystem modeled after [Astral Ruff](https://docs.astral.sh/ruff/). It preserves Markdown code blocks, URLs, LaTeX math, MediaWiki syntax, and `[1]` citations untouched while flagging and fixing orthographic, morphological, lexical, euphonic, typographic, and encyclopedic (VUE) violations.
 
@@ -39,7 +39,7 @@ Notice that inline code `` `code` `` and citation `[1]` stay byte-identical.
 flowchart TD
     IN["Input Text (.md, .txt, .wiki, .docx, stdin)"] --> WIRE{"Machine Wire Format?"}
     WIRE -->|"JSON-RPC / SQL / QLOOM / QUIPU"| BYPASS["Bypass Untouched (Law 01)"]
-    WIRE -->|"Ukrainian Prose"| RUST["Rust C-ABI / Python O(N) Scanner"]
+    WIRE -->|"Ukrainian Prose"| RUST["Pure Safe Rust / Python O(N) Scanner"]
     RUST --> SPANS["Protected Spans (Code, URL, LaTeX, Wiki, Citations)"]
     SPANS --> LINT["16 Rule Prefixes (VOW..VUE) covering §§ 1–168"]
     LINT --> FMT["Idempotent Span-Safe Formatter"]
@@ -56,7 +56,7 @@ Install directly from GitHub (`Python 3.10+`, `dependencies = []`):
 pip install "git+https://github.com/skupriienko/pravopys.git"
 ```
 
-For local development with the optional `std`-only Rust C-ABI accelerator:
+For local development with the optional `std`-only Pure Safe Rust (`#![forbid(unsafe_code)]`) accelerator:
 
 ```bash
 git clone https://github.com/skupriienko/pravopys.git

@@ -5,7 +5,7 @@ This document explains `pravopys`'s core engineering decisions across five order
 ## 1. CS / Unicode / Protocol Fundamentals
 
 Natural-language linters over Markdown, MediaWiki, and source documentation operate on mixed UTF-8 byte streams containing both natural prose and formal sub-languages (fenced code, URLs, LaTeX math, MediaWiki templates, `[1]` citations). Tokenizing prose directly without first computing a disjoint **protected-span interval set** (`[start_i, end_i)`) corrupts code identifiers and URLs. `pravopys` models linting as a two-phase deterministic pass:
-1. **Linear `O(N)` UTF-8 DFA scan** (Rust C-ABI kernel or 1:1 Python fallback) producing sorted, non-overlapping protected intervals, mixed-script homoglyph tokens, non-Ukrainian Cyrillic hits, and typographic spans.
+1. **Linear `O(N)` UTF-8 DFA scan** (Pure Safe Rust `#![forbid(unsafe_code)]` kernel or 1:1 Python fallback) producing sorted, non-overlapping protected intervals, mixed-script homoglyph tokens, non-Ukrainian Cyrillic hits, and typographic spans.
 2. **Span-isolated rule evaluation & non-overlapping edit application** (`s >= last_end`), followed by an idempotent formatter satisfying `format(format(x)) == format(x)`.
 
 ## 2. Threat Model & Failure Modes
@@ -17,13 +17,13 @@ Natural-language linters over Markdown, MediaWiki, and source documentation oper
 
 ## 3. Engineering Trade-Offs & Major-Version Compatibility
 
-- **Zero Runtime Dependencies (`dependencies = []`) vs Heavy NLP Stacks:** Neural taggers add hundreds of megabytes of wheel weight and non-deterministic latency. `pravopys` chooses zero-dependency Python 3.10+ (`tomllib` stdlib on 3.11+, lightweight stdlib TOML fallback on 3.10) plus an optional `std`-only Rust `cdylib` (`libpravopys_rs.so` via `ctypes`).
+- **Zero Runtime Dependencies (`dependencies = []`) & Zero `unsafe` Code:** Neural taggers add hundreds of megabytes of wheel weight and non-deterministic latency, while C-ABI / `ctypes` shared libraries introduce `unsafe` pointer/lifetime hazards and glibc ABI coupling. `pravopys` chooses zero-dependency Python 3.10+ paired with an optional `std`-only Pure Safe Rust (`#![forbid(unsafe_code)]`) `rlib` + `pravopys-rs` binary.
 - **Safe vs Unsafe Fix Separation:** Orthographic typos (`проект` -> `проєкт`, `ганок` -> `ґанок`) are marked `FixSafety.SAFE`, whereas context-dependent euphony (`у/в`) and morphological calques (`INF104`, `INF116`) require explicit `--unsafe-fixes`.
 - **Variant Policy Isolation:** The 2026 Standard allows parallel doublets (e.g., `індик`/`индик`, `кафедра`/`катедра`, `ефір`/`етер`). Default `general` uses `variant-policy = "preserve"` to avoid stylistic churn, while `vue-manuscript` enforces `"academic-main"`.
 
 ## 4. Language Runtime & Stdlib Implementation
 
-- **Rust C-ABI (`ctypes`):** `libpravopys_rs.so` exports `pravopys_scan_utf8(ptr, len) -> *mut c_char` and `pravopys_free_buf(ptr)` using `CString::into_raw()` / `CString::from_raw()`. Python copies the UTF-8 JSON buffer via `ctypes.string_at()` and immediately frees the Rust heap allocation in a `finally` block.
+- **Pure Safe Rust Pipe (`#![forbid(unsafe_code)]`):** `rust/src/lib.rs` and `rust/src/main.rs` enforce `#![forbid(unsafe_code)]` at crate root using only `std::env`, `std::fs`, and `std::io`. `rust_bridge.py` communicates with `pravopys-rs --worker` via `subprocess.Popen` (`stdin`/`stdout`, list args, zero shell interpolation) using length-prefixed UTF-8 framing (`<byte_len>\n<payload>`), with clean `atexit` pipe termination and 1:1 Python fallback.
 - **Direct Stdio Framing (Zero Shell Interpolation):** CLI and LSP/MCP stdio servers read/write explicit `Content-Length` framed or newline-delimited UTF-8 JSON-RPC 2.0 messages directly over `sys.stdin.buffer` / `sys.stdout.buffer` without shell sub-processes.
 - **TOML Discovery:** Walks parent directories with `Path.resolve().parents` and opens config files with explicit UTF-8 encoding and bounded exception handling (`OSError`, `ValueError`).
 

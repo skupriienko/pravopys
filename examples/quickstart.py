@@ -14,7 +14,7 @@ from pravopys import (
 
 
 def main() -> None:
-    print("Rust C-ABI backend available:", is_rust_available())
+    print("Pure Safe Rust backend available:", is_rust_available())
 
     sample = (
         "Цей проект обєднав пів-Києва, грунтовий ганок і 2010-2026 рр. "
