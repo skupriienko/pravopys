@@ -44,14 +44,14 @@ Configure in Antigravity, Claude Desktop, or Cursor:
 
 Available tools:
 1. `pravopys_check`
-2. `pravopys_format`
-3. `pravopys_chain`
-4. `pravopys_rule`
-5. `pravopys_rules_list`
-6. `pravopys_index_lookup`
-7. `pravopys_section_lookup`
-8. `pravopys_fsm_audit`
-9. `pravopys_fsm_fuzz`
+2. `pravopys_fix`
+3. `pravopys_format`
+4. `pravopys_chain`
+5. `pravopys_rule`
+6. `pravopys_rules_catalog`
+7. `pravopys_lookup_index`
+8. `pravopys_explain_section`
+9. `pravopys_fsm`
 10. `pravopys_config`
 11. `pravopys_scorecard_svg`
 12. `pravopys_benchmark`
@@ -61,6 +61,8 @@ Available tools:
 Check Word manuscripts (`.docx`) paragraph-by-paragraph without breaking XML styles:
 
 ```python
-from pravopys import check_docx_file
-report = check_docx_file("manuscript.docx", profile="vue-manuscript")
+from pathlib import Path
+from pravopys import check_docx
+
+report = check_docx(Path("manuscript.docx"), profile="vue-manuscript")
 ```

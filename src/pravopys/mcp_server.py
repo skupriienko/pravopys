@@ -169,9 +169,9 @@ def call_mcp_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     if name == "pravopys_fix":
         text = str(arguments.get("text", ""))
         profile = str(arguments.get("profile", "general"))
-        unsafe = bool(arguments.get("unsafe_fixes", False))
+        aggressive = bool(arguments.get("unsafe_fixes", False))
         cfg = preset_defaults(profile)
-        res = check_text(text, config=cfg, fix=True, unsafe_fixes=unsafe)
+        res = check_text(text, config=cfg, fix=True, unsafe_fixes=aggressive)
         out = res.to_dict()
         out["fixed_text"] = res.fixed_text
         return out
@@ -187,8 +187,8 @@ def call_mcp_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     if name == "pravopys_chain":
         text = str(arguments.get("text", ""))
         profile = str(arguments.get("profile", "general"))
-        unsafe = bool(arguments.get("unsafe_fixes", False))
-        return run_pravopys_chain(text, profile=profile, apply_unsafe_fixes=unsafe)
+        aggressive = bool(arguments.get("unsafe_fixes", False))
+        return run_pravopys_chain(text, profile=profile, apply_unsafe_fixes=aggressive)
 
     if name == "pravopys_rule":
         code = str(arguments.get("code", ""))
@@ -198,9 +198,12 @@ def call_mcp_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         return spec.to_dict()
 
     if name == "pravopys_rules_catalog":
-        prefix = arguments.get("prefix")
-        profile = arguments.get("profile")
-        rules = list_rules(prefix=str(prefix) if prefix else None, profile=str(profile) if profile else None)
+        prefix_arg = arguments.get("prefix")
+        profile_arg = arguments.get("profile")
+        rules = list_rules(
+            prefix=str(prefix_arg) if prefix_arg else None,
+            profile=str(profile_arg) if profile_arg else None,
+        )
         return {
             "prefixes": PREFIX_DESCRIPTIONS,
             "total_rules": len(rules),

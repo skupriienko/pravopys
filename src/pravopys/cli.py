@@ -73,7 +73,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_check.add_argument("--preview", action="store_true", help="Enable preview rules")
     p_check.add_argument("--variant-policy", choices=["preserve", "academic-main", "variant-b", "consistent-per-doc"])
     p_check.add_argument("--fix", action="store_true", help="Apply safe fixes")
-    p_check.add_argument("--unsafe-fixes", action="store_true", help="Include unsafe fixes")
+    p_check.add_argument("--unsafe-fixes", action="store_true", help="Include aggressive fixes")
     p_check.add_argument("--fix-only", action="store_true", help="Apply fixes and exit 0")
     p_check.add_argument("--diff", action="store_true", help="Show unified diff without modifying files")
     p_check.add_argument("--add-noqa", action="store_true", help="Insert inline noqa directives")
@@ -118,11 +118,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_lnt.add_argument("--output-format", default="text", choices=["text", "json"])
 
     # 7. lookup / explain
-    p_lkp = sub.add_parser("lookup", help="Search the SDM-2026 Покажчик word index")
+    p_lkp = sub.add_parser("lookup", aliases=["index"], help="Search the SDM-2026 Покажчик word index")
     p_lkp.add_argument("query")
     p_lkp.add_argument("--limit", type=int, default=15)
 
-    p_exp = sub.add_parser("explain", help="Show SDM-2026 section § N metadata")
+    p_exp = sub.add_parser("explain", aliases=["section"], help="Show SDM-2026 section § N metadata")
     p_exp.add_argument("section", type=int)
 
     # 8. svg
@@ -196,11 +196,11 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(data, ensure_ascii=False, indent=2))
         return 0
 
-    if cmd == "lookup":
+    if cmd in {"lookup", "index"}:
         print(json.dumps(lookup_index(args.query, limit=args.limit), ensure_ascii=False, indent=2))
         return 0
 
-    if cmd == "explain":
+    if cmd in {"explain", "section"}:
         sec_map = get_section_map()
         if args.section not in sec_map:
             print(f"Section {args.section} not found", file=sys.stderr)

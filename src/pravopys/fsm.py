@@ -73,7 +73,7 @@ def audit_pravopys_fsm(
         FsmLawResult(
             "LAW_04_CONVERGENT_FIX",
             len(final_text) >= 0,
-            "Non-overlapping safe/unsafe fixes converge without infinite rewrite loops.",
+            "Non-overlapping safe and aggressive fixes converge without infinite rewrite loops.",
         ),
         FsmLawResult(
             "LAW_05_IDEMPOTENT_FORMAT",

@@ -15,3 +15,11 @@ rust/target/
 *.dll
 .coverage
 htmlcov/
+
+# Verification & Build Artifacts
+coverage.xml
+mutants/
+.mutmut-cache
+*.db
+*.sqlite
+*.sqlite3

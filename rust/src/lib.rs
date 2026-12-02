@@ -94,6 +94,11 @@ pub fn scan_text(text: &str) -> String {
                     break;
                 }
             }
+            for &(_, c) in &chars[..end_char] {
+                if c == '\n' {
+                    line_count += 1;
+                }
+            }
             protected.push(Span {
                 start: 0,
                 end: end_char,
@@ -438,5 +443,12 @@ mod tests {
         let reply = String::from_utf8(out).unwrap();
         assert!(reply.contains("\"cyrillic_word_count\":2"));
         assert!(reply.contains("\"backend\":\"rust\""));
+    }
+
+    #[test]
+    fn test_frontmatter_line_count_parity() {
+        let sample = "---\ntitle: Тест\ndate: 2026-01-01\n---\nПерший рядок.\nДругий рядок.";
+        let res = scan_text(sample);
+        assert!(res.contains("\"line_count\":6"));
     }
 }

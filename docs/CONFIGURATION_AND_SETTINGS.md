@@ -21,7 +21,7 @@ output-format = "concise"    # concise | full | json | json-lines | sarif | gith
 fix = false
 unsafe-fixes = false
 allowed-words = ["Скриптологія"]
-protected-terms = ["TOKQOR", "GitHub"]
+protected-terms = ["Unicode", "GitHub"]
 exclude = ["node_modules", ".git", "dist", "build"]
 
 [lint]

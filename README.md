@@ -2,16 +2,14 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Rust: 2021 (Pure Safe)](https://img.shields.io/badge/rust-safe%20%2B%200%20unsafe-orange.svg)](rust/Cargo.toml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Dependencies: Zero](https://img.shields.io/badge/dependencies-0%20(pure%20stdlib)-10b981.svg)](#installation)
 [![Standard: 2026 §§ 1–168](https://img.shields.io/badge/SDM--2026-%C2%A7%C2%A7%201--168%20(100%25)-0ea5e9.svg)](docs/RULES_REFERENCE.md)
 [![MCP: 12 Stdio Tools](https://img.shields.io/badge/MCP-12%20Stdio%20Tools-6366f1.svg)](docs/INTEGRATIONS.md#mcp-server-setup)
 
-**A Ruff-inspired Ukrainian Orthography 2026 linter, idempotent formatter, Stdio LSP server, and 12-tool MCP engine — built in pure Python 3.10+ with an optional zero-dependency Pure Safe Rust (`#![forbid(unsafe_code)]`) scanner.**
+**Ukrainian Orthography 2026 (`§§ 1–168`) catches spelling, apostrophe, euphony, and typography drift before publication — without corrupting Markdown code, LaTeX, URLs, or citations.** Built in zero-dependency Python 3.10+ with an optional Pure Safe Rust (`#![forbid(unsafe_code)]`) scanner, Stdio LSP, and 12-tool MCP server.
 
-**`pravopys` (`v1.0.0`)** compiles all **168 paragraphs (`§§ 1–168`)** and **8,942 `Покажчик` index entries** of the official 2026 State Language Standard (*Український правопис*, NKSCDM Decision No. 47 / CMU Resolution No. 437) into a deterministic, span-safe verification ecosystem modeled after [Astral Ruff](https://docs.astral.sh/ruff/). It preserves Markdown code blocks, URLs, LaTeX math, MediaWiki syntax, and `[1]` citations untouched while flagging and fixing orthographic, morphological, lexical, euphonic, typographic, and encyclopedic (VUE) violations.
-
-**[Tutorial](docs/TUTORIAL.md)** · **[Rules Reference (§§ 1–168)](docs/RULES_REFERENCE.md)** · **[Configuration & Settings](docs/CONFIGURATION_AND_SETTINGS.md)** · **[Integrations (LSP / MCP / CI)](docs/INTEGRATIONS.md)** · **[Architecture & Rationale](docs/ARCHITECTURE_AND_RATIONALE.md)** · **[Specification & Limitations](docs/SPECIFICATION_AND_LIMITATIONS.md)**
+**[Tutorial](docs/TUTORIAL.md)** · **[Rules Reference (§§ 1–168)](docs/RULES_REFERENCE.md)** · **[Configuration & Settings](docs/CONFIGURATION_AND_SETTINGS.md)** · **[Integrations (LSP / MCP / CI)](docs/INTEGRATIONS.md)** · **[Architecture & Rationale](docs/ARCHITECTURE_AND_RATIONALE.md)** · **[Usage & Examples](docs/USAGE_AND_EXAMPLES.md)** · **[Specification & Limitations](docs/SPECIFICATION_AND_LIMITATIONS.md)**
 
 ---
 
@@ -157,4 +155,15 @@ Add to any MCP client (Antigravity, Claude Desktop, Cursor):
 }
 ```
 
-Tools exposed: `pravopys_check`, `pravopys_format`, `pravopys_chain`, `pravopys_rule`, `pravopys_rules_list`, `pravopys_index_lookup`, `pravopys_section_lookup`, `pravopys_fsm_audit`, `pravopys_fsm_fuzz`, `pravopys_config`, `pravopys_scorecard_svg`, `pravopys_benchmark`.
+Tools exposed: `pravopys_check`, `pravopys_fix`, `pravopys_format`, `pravopys_chain`, `pravopys_rule`, `pravopys_rules_catalog`, `pravopys_lookup_index`, `pravopys_explain_section`, `pravopys_fsm`, `pravopys_config`, `pravopys_scorecard_svg`, `pravopys_benchmark`.
+
+---
+
+## When NOT to Use
+
+- **Full morphological or syntactic parsing:** `pravopys` is a deterministic span-safe rule linter and typographic formatter, not a statistical POS tagger or dependency parser.
+- **Pre-2019 historical orthography preservation:** Use `variant-policy = "preserve"` or skip `LOAN`/`APO` rules when archiving historical texts verbatim.
+
+## License
+
+Licensed under [Apache-2.0](LICENSE) with [NOTICE](NOTICE).

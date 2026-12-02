@@ -11,7 +11,7 @@ from typing import Any
 if sys.version_info >= (3, 11):
     import tomllib
 else:  # pragma: no cover
-    tomllib = None  # type: ignore[assignment]
+    tomllib: Any = None
 
 
 VALID_PROFILES: frozenset[str] = frozenset(
@@ -122,7 +122,7 @@ def preset_defaults(profile: str) -> PravopysConfig:
 
 def _parse_toml_text(text: str) -> dict[str, Any]:
     if tomllib is not None:
-        return tomllib.loads(text)
+        return dict(tomllib.loads(text))
     raise RuntimeError("Python 3.11+ tomllib is required for TOML parsing.")
 
 

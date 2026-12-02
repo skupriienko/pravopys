@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .config import PravopysConfig, export_json_schema, load_config, preset_defaults
 from .data import get_section_map, load_index_lexicon, load_sections, lookup_index
+from .docx_adapter import check_docx
 from .formatter import format_text
 from .fsm import audit_pravopys_fsm, fuzz_pravopys_fsm
 from .linter import check_file, check_text, format_diagnostics
@@ -28,6 +29,7 @@ __all__ = [
     "TextEdit",
     "__version__",
     "audit_pravopys_fsm",
+    "check_docx",
     "check_file",
     "check_text",
     "export_json_schema",
