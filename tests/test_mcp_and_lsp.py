@@ -2,9 +2,22 @@
 
 from __future__ import annotations
 
+import io
+import json
+import sys
+from collections import OrderedDict
+
+import pytest
+
 from pravopys import check_text, fuzz_pravopys_fsm, preset_defaults, run_pravopys_chain
-from pravopys.lsp_server import PravopysLSPServer
-from pravopys.mcp_server import MCP_TOOLS, PravopysMCPServer
+from pravopys.lsp_server import MAX_OPEN_DOCUMENTS, PravopysLSPServer
+from pravopys.mcp_server import (
+    MAX_MCP_LINE_BYTES,
+    MCP_TOOLS,
+    SUPPORTED_PROTOCOL_VERSIONS,
+    PravopysMCPServer,
+    serve_mcp_stdio,
+)
 
 
 def test_mcp_server_12_tools_and_protocol() -> None:
@@ -82,3 +95,90 @@ def test_vue_canon_and_fsm_wire_bypass() -> None:
 
     # FSM fuzzer
     assert fuzz_pravopys_fsm(trials=256)["passed"] is True
+
+
+def test_mcp_protocol_2026_07_28_and_stdin_line_guard(monkeypatch: pytest.MonkeyPatch) -> None:
+    srv = PravopysMCPServer()
+    assert "2026-07-28" in SUPPORTED_PROTOCOL_VERSIONS
+    for ver in ("2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"):
+        resp = srv.handle_request({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": ver}})
+        assert resp is not None
+        assert resp["result"]["protocolVersion"] == ver
+
+    oversized_ascii = "x" * (MAX_MCP_LINE_BYTES + 1)
+    oversized_utf8 = "а" * (MAX_MCP_LINE_BYTES // 2 + 1)
+    valid_ping = json.dumps({"jsonrpc": "2.0", "id": 99, "method": "ping"})
+    fake_stdin = io.StringIO(f"{oversized_ascii}\n{oversized_utf8}\n{valid_ping}\n")
+    fake_stdout = io.StringIO()
+    monkeypatch.setattr(sys, "stdin", fake_stdin)
+    monkeypatch.setattr(sys, "stdout", fake_stdout)
+
+    assert serve_mcp_stdio() == 0
+    lines = [json.loads(line) for line in fake_stdout.getvalue().splitlines() if line.strip()]
+    assert len(lines) == 3
+    assert lines[0]["error"]["code"] == -32600
+    assert lines[1]["error"]["code"] == -32600
+    assert lines[2] == {"jsonrpc": "2.0", "id": 99, "result": {}}
+
+
+def test_lsp_did_close_and_lru_eviction() -> None:
+    lsp = PravopysLSPServer()
+    assert isinstance(lsp.documents, OrderedDict)
+    assert MAX_OPEN_DOCUMENTS == 256
+
+    for idx in range(MAX_OPEN_DOCUMENTS):
+        uri = f"file:///doc-{idx}.md"
+        lsp.handle_message(
+            {
+                "jsonrpc": "2.0",
+                "method": "textDocument/didOpen",
+                "params": {"textDocument": {"uri": uri, "text": f"Текст {idx}."}},
+            }
+        )
+    assert len(lsp.documents) == MAX_OPEN_DOCUMENTS
+
+    # Touch doc-0 (didSave access), doc-1 (didChange), doc-2 (didOpen), doc-3 (hover)
+    lsp.handle_message({"jsonrpc": "2.0", "method": "textDocument/didSave", "params": {"textDocument": {"uri": "file:///doc-0.md"}}})
+    lsp.handle_message(
+        {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {"textDocument": {"uri": "file:///doc-1.md"}, "contentChanges": [{"text": "Оновлений текст."}]},
+        }
+    )
+    lsp.handle_message(
+        {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {"textDocument": {"uri": "file:///doc-2.md"}, "text": "Повторно відкритий."},
+        }
+    )
+    lsp.handle_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "textDocument/hover",
+            "params": {"textDocument": {"uri": "file:///doc-3.md"}, "position": {"line": 0, "character": 0}},
+        }
+    )
+
+    # Opening 4 new docs evicts the 4 oldest untouched docs: doc-4..doc-7
+    for extra in range(4):
+        lsp.handle_message(
+            {
+                "jsonrpc": "2.0",
+                "method": "textDocument/didOpen",
+                "params": {"textDocument": {"uri": f"file:///extra-{extra}.md"}, "text": "Новий."},
+            }
+        )
+    assert len(lsp.documents) == MAX_OPEN_DOCUMENTS
+    for kept in ("file:///doc-0.md", "file:///doc-1.md", "file:///doc-2.md", "file:///doc-3.md"):
+        assert kept in lsp.documents
+    for evicted in ("file:///doc-4.md", "file:///doc-5.md", "file:///doc-6.md", "file:///doc-7.md"):
+        assert evicted not in lsp.documents
+
+    # didClose removes document and is idempotent
+    close_out = lsp.handle_message({"jsonrpc": "2.0", "method": "textDocument/didClose", "params": {"textDocument": {"uri": "file:///doc-0.md"}}})
+    assert close_out == []
+    assert "file:///doc-0.md" not in lsp.documents
+    assert lsp.handle_message({"jsonrpc": "2.0", "method": "textDocument/didClose", "params": {"textDocument": {"uri": "file:///missing.md"}}}) == []

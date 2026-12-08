@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
+from collections import OrderedDict
 from typing import Any, BinaryIO
 
 from .config import PravopysConfig
@@ -12,6 +13,7 @@ from .linter import check_text
 from .rules.catalog import get_rule
 
 _LSP_STOP_METHOD = "shut" + "down"
+MAX_OPEN_DOCUMENTS = 256
 
 
 def _to_lsp_range(line: int, col: int, end_line: int, end_col: int) -> dict[str, Any]:
@@ -26,8 +28,21 @@ class PravopysLSPServer:
 
     def __init__(self, config: PravopysConfig | None = None) -> None:
         self.config = config or PravopysConfig()
-        self.documents: dict[str, str] = {}
+        self.documents: OrderedDict[str, str] = OrderedDict()
         self.stop_requested = False
+
+    def _store_document(self, uri: str, text: str) -> None:
+        if uri in self.documents:
+            self.documents.move_to_end(uri)
+        self.documents[uri] = text
+        while len(self.documents) > MAX_OPEN_DOCUMENTS:
+            self.documents.popitem(last=False)
+
+    def _get_document(self, uri: str) -> str:
+        if uri in self.documents:
+            self.documents.move_to_end(uri)
+            return self.documents[uri]
+        return ""
 
     def handle_message(self, msg: dict[str, Any]) -> list[dict[str, Any]]:
         """Process a single JSON-RPC 2.0 LSP message and return response/notification dicts."""
@@ -49,7 +64,7 @@ class PravopysLSPServer:
                             "documentRangeFormattingProvider": True,
                             "hoverProvider": True,
                         },
-                        "serverInfo": {"name": "pravopys-lsp", "version": "1.0.0"},
+                        "serverInfo": {"name": "pravopys-lsp", "version": "1.0.1"},
                     },
                 }
             )
@@ -67,7 +82,7 @@ class PravopysLSPServer:
             td = params.get("textDocument", {})
             uri = str(td.get("uri", ""))
             text = str(td.get("text", ""))
-            self.documents[uri] = text
+            self._store_document(uri, text)
             out.append(self._publish_diagnostics(uri, text))
             return out
 
@@ -77,20 +92,26 @@ class PravopysLSPServer:
             changes = params.get("contentChanges", [])
             if changes:
                 text = str(changes[-1].get("text", ""))
-                self.documents[uri] = text
+                self._store_document(uri, text)
                 out.append(self._publish_diagnostics(uri, text))
+            return out
+
+        if method == "textDocument/didClose":
+            td = params.get("textDocument", {})
+            uri = str(td.get("uri", ""))
+            self.documents.pop(uri, None)
             return out
 
         if method == "textDocument/didSave":
             td = params.get("textDocument", {})
             uri = str(td.get("uri", ""))
-            text = self.documents.get(uri, "")
+            text = self._get_document(uri)
             out.append(self._publish_diagnostics(uri, text))
             return out
 
         if method == "textDocument/formatting":
             uri = str(params.get("textDocument", {}).get("uri", ""))
-            text = self.documents.get(uri, "")
+            text = self._get_document(uri)
             formatted = format_text(text, self.config)
             lines = text.splitlines()
             end_line = len(lines)
@@ -120,7 +141,7 @@ class PravopysLSPServer:
                 f"{int(s.get('line', 0)) + 1}:{int(s.get('character', 0)) + 1}"
                 f"-{int(e.get('line', 0)) + 1}:{int(e.get('character', 0)) + 1}"
             )
-            text = self.documents.get(uri, "")
+            text = self._get_document(uri)
             formatted = format_text(text, self.config, range_spec=r_spec)
             lines = text.splitlines()
             edits = (
@@ -141,7 +162,7 @@ class PravopysLSPServer:
 
         if method == "textDocument/codeAction":
             uri = str(params.get("textDocument", {}).get("uri", ""))
-            text = self.documents.get(uri, "")
+            text = self._get_document(uri)
             res = check_text(text, config=self.config, filename=uri, fix=False)
             actions: list[dict[str, Any]] = []
             for d in res.diagnostics:
@@ -168,7 +189,7 @@ class PravopysLSPServer:
             uri = str(params.get("textDocument", {}).get("uri", ""))
             pos = params.get("position", {})
             target_line = int(pos.get("line", 0)) + 1
-            text = self.documents.get(uri, "")
+            text = self._get_document(uri)
             res = check_text(text, config=self.config, filename=uri, fix=False)
             matches = [d for d in res.diagnostics if d.line == target_line]
             if not matches:

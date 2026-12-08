@@ -231,7 +231,7 @@ def format_diagnostics(results: list[LintResult], output_format: str = "full") -
             "version": "2.1.0",
             "runs": [
                 {
-                    "tool": {"driver": {"name": "pravopys", "version": "1.0.0"}},
+                    "tool": {"driver": {"name": "pravopys", "version": "1.0.1"}},
                     "results": [
                         {
                             "ruleId": d.code,

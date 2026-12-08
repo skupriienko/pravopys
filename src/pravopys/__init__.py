@@ -14,7 +14,7 @@ from .rules.catalog import PREFIX_DESCRIPTIONS, RULE_REGISTRY, get_rule, list_ru
 from .rust_bridge import is_rust_available, scan_text_fast
 from .svg import render_scorecard_svg
 
-__version__ = "1.0.0"
+__version__ = "1.0.2"
 
 __all__ = [
     "PREFIX_DESCRIPTIONS",

@@ -30,6 +30,6 @@ def render_scorecard_svg(chain_result: dict[str, Any]) -> str:
         '  <rect x="160" y="50" width="320" height="14" rx="7" fill="#e7e5e4"/>\n'
         f'  <rect x="160" y="50" width="{bar_w}" height="14" rx="7" fill="{badge_bg}"/>\n'
         f'  <text x="20" y="106" font-family="ui-monospace,monospace" font-size="12" fill="#44403c">Words: {words}  |  Issues: {diags}  |  Fixes: {fixes}</text>\n'
-        f'  <text x="20" y="138" font-family="ui-monospace,monospace" font-size="11" fill="#78716c">Backend: {backend}  |  SDM-2026 §§ 1-168  |  pravopys v1.0.0</text>\n'
+        f'  <text x="20" y="138" font-family="ui-monospace,monospace" font-size="11" fill="#78716c">Backend: {backend}  |  SDM-2026 §§ 1-168  |  pravopys v1.0.1</text>\n'
         "</svg>\n"
     )

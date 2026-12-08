@@ -20,7 +20,7 @@ from .pipeline import run_pravopys_chain
 from .rules.catalog import PREFIX_DESCRIPTIONS, get_rule, list_rules
 from .svg import render_scorecard_svg
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 _TEXT_EXTS = {".md", ".txt", ".rst", ".wiki", ".html"}
 
 

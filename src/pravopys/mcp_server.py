@@ -17,7 +17,8 @@ from .rules.catalog import PREFIX_DESCRIPTIONS, get_rule, list_rules
 from .rust_bridge import is_rust_available, scan_text_fast
 from .svg import render_scorecard_svg
 
-SUPPORTED_PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
+SUPPORTED_PROTOCOL_VERSIONS = ("2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
+MAX_MCP_LINE_BYTES = 4_194_304
 
 MCP_TOOLS: tuple[dict[str, Any], ...] = (
     {
@@ -284,7 +285,7 @@ class PravopysMCPServer:
                 "result": {
                     "protocolVersion": proto,
                     "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "pravopys-mcp", "version": "1.0.0"},
+                    "serverInfo": {"name": "pravopys-mcp", "version": "1.0.1"},
                 },
             }
 
@@ -325,22 +326,46 @@ class PravopysMCPServer:
         }
 
 
+def _write_mcp_response(payload: dict[str, Any]) -> None:
+    sys.stdout.write(json.dumps(payload, ensure_ascii=False) + "\n")
+    sys.stdout.flush()
+
+
 def serve_mcp_stdio() -> int:
     """Serve JSON-RPC 2.0 MCP requests over stdin/stdout."""
     srv = PravopysMCPServer()
-    for raw_line in sys.stdin:
-        line = raw_line.strip()
+    while True:
+        raw_line = sys.stdin.readline(MAX_MCP_LINE_BYTES + 3)
+        if not raw_line:
+            break
+        oversized = not raw_line.endswith("\n") and len(raw_line) > MAX_MCP_LINE_BYTES + 2
+        if oversized:
+            while True:
+                chunk = sys.stdin.readline(65536)
+                if not chunk or chunk.endswith("\n"):
+                    break
+        raw_content = raw_line.rstrip("\r\n")
+        if oversized or len(raw_content.encode("utf-8")) > MAX_MCP_LINE_BYTES:
+            _write_mcp_response(
+                {
+                    "jsonrpc": "2.0",
+                    "id": None,
+                    "error": {
+                        "code": -32600,
+                        "message": f"Request line exceeds maximum length of {MAX_MCP_LINE_BYTES} bytes",
+                    },
+                }
+            )
+            continue
+        line = raw_content.strip()
         if not line:
             continue
         try:
             req = json.loads(line)
         except json.JSONDecodeError as exc:
-            resp = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": str(exc)}}
-            sys.stdout.write(json.dumps(resp, ensure_ascii=False) + "\n")
-            sys.stdout.flush()
+            _write_mcp_response({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": str(exc)}})
             continue
         out = srv.handle_request(req)
         if out is not None:
-            sys.stdout.write(json.dumps(out, ensure_ascii=False) + "\n")
-            sys.stdout.flush()
+            _write_mcp_response(out)
     return 0

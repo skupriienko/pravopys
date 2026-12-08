@@ -2,17 +2,52 @@
 
 from __future__ import annotations
 
-import atexit
 import json
 import os
 import shutil
 import subprocess  # noqa: S404  # nosec B404
 import threading
+import weakref
 from pathlib import Path
 from typing import Any
 
+
+def _terminate_proc(proc: subprocess.Popen[bytes]) -> None:
+    try:
+        if proc.stdin is not None:
+            proc.stdin.close()
+    except OSError:
+        pass
+    try:
+        if proc.stdout is not None:
+            proc.stdout.close()
+    except OSError:
+        pass
+    try:
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=1.0)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=1.0)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+class _RustWorker:
+    """Managed worker subprocess with non-pinning `weakref.finalize` cleanup."""
+
+    def __init__(self, proc: subprocess.Popen[bytes]) -> None:
+        self.proc = proc
+        self._finalizer = weakref.finalize(self, _terminate_proc, proc)
+
+    def close(self) -> None:
+        self._finalizer()
+
+
 _LOCK = threading.Lock()
-_WORKER: subprocess.Popen[bytes] | None = None
+_WORKER: _RustWorker | None = None
 
 
 def _find_rust_binary() -> Path | None:
@@ -33,29 +68,10 @@ def _find_rust_binary() -> Path | None:
 
 def _close_rust_worker() -> None:
     global _WORKER
-    proc = _WORKER
+    worker = _WORKER
     _WORKER = None
-    if proc is None:
-        return
-    try:
-        if proc.stdin is not None:
-            proc.stdin.close()
-    except OSError:
-        pass
-    try:
-        if proc.stdout is not None:
-            proc.stdout.close()
-    except OSError:
-        pass
-    try:
-        if proc.poll() is None:
-            proc.terminate()
-            proc.wait(timeout=1.0)
-    except (OSError, subprocess.SubprocessError):
-        pass
-
-
-atexit.register(_close_rust_worker)
+    if worker is not None:
+        worker.close()
 
 
 def is_rust_available() -> bool:
@@ -65,17 +81,18 @@ def is_rust_available() -> bool:
 
 def _ensure_worker(bin_path: Path) -> subprocess.Popen[bytes] | None:
     global _WORKER
-    if _WORKER is not None and _WORKER.poll() is None:
-        return _WORKER
+    if _WORKER is not None and _WORKER.proc.poll() is None:
+        return _WORKER.proc
     _close_rust_worker()
     try:
-        _WORKER = subprocess.Popen(  # noqa: S603  # nosec B603
+        proc = subprocess.Popen(  # noqa: S603  # nosec B603
             [str(bin_path), "--worker"],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
         )
-        return _WORKER
+        _WORKER = _RustWorker(proc)
+        return proc
     except OSError:
         _WORKER = None
         return None

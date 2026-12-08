@@ -2,6 +2,12 @@
 
 All notable changes to `pravopys` are documented in this file.
 
+## [1.0.2] - 2026-12-08
+
+### Added
+- Concise technical specification in `docs/spec.md` covering the SDM-2026 dataset (§§ 1–168, 8,942 `Покажчик` entries), span-safe formatter, Pure Safe Rust scanner, LSP, and 12-tool MCP server.
+- Pain-first `pyproject.toml` description and refreshed `README.md` with version badge, `## Technical Architecture & Specialist Reference`, `## When NOT to Use`, and `## Maintainer`.
+
 ## [1.0.0] — 2026-12-01
 
 ### Added

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pravopys"
-version = "1.0.0"
-description = "Ruff-inspired Ukrainian Orthography 2026 (SDM §§ 1-168) Linter, Formatter, Pure Safe Rust Scanner, LSP & 12-Tool MCP Server"
+version = "1.0.2"
+description = "Catch Ukrainian Orthography 2026 (§§ 1–168) spelling, apostrophe, and typography drift without corrupting code or LaTeX using a span-safe formatter, Pure Safe Rust scanner, LSP, and 12-tool MCP."
 readme = "README.md"
 authors = [
   { name = "Serhii Kupriienko", email = "61395455+skupriienko@users.noreply.github.com" }

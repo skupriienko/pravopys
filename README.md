@@ -1,5 +1,6 @@
 # pravopys
 
+[![Version: 1.0.2](https://img.shields.io/badge/version-1.0.2-blue.svg)](CHANGELOG.md)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Rust: 2021 (Pure Safe)](https://img.shields.io/badge/rust-safe%20%2B%200%20unsafe-orange.svg)](rust/Cargo.toml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
@@ -31,7 +32,9 @@ Notice that inline code `` `code` `` and citation `[1]` stay byte-identical.
 
 ---
 
-## Architecture
+## Technical Architecture & Specialist Reference
+
+See [docs/spec.md](docs/spec.md) and [docs/ARCHITECTURE_AND_RATIONALE.md](docs/ARCHITECTURE_AND_RATIONALE.md) for the formal specification.
 
 ```mermaid
 flowchart TD
@@ -163,6 +166,10 @@ Tools exposed: `pravopys_check`, `pravopys_fix`, `pravopys_format`, `pravopys_ch
 
 - **Full morphological or syntactic parsing:** `pravopys` is a deterministic span-safe rule linter and typographic formatter, not a statistical POS tagger or dependency parser.
 - **Pre-2019 historical orthography preservation:** Use `variant-policy = "preserve"` or skip `LOAN`/`APO` rules when archiving historical texts verbatim.
+
+## Maintainer
+
+Serhii Kupriienko (@skupriienko) — https://github.com/skupriienko · https://skupriienko.github.io/
 
 ## License
 
