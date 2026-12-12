@@ -4,12 +4,24 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import unicodedata
 from pathlib import Path
 
-SDM_MD = Path("/home/serhii/src/vue/content_plain_text/requirements/sdm-ukrayinskii-pravopis-vidannia.md")
-OUT_DIR = Path("/home/serhii/src/projects/oss/pravopys/src/pravopys/data")
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+SDM_MD = Path(
+    os.environ.get(
+        "PRAVOPYS_SDM_MD",
+        str(Path.home() / "src/vue/content_plain_text/requirements/sdm-ukrayinskii-pravopis-vidannia.md"),
+    )
+)
+OUT_DIR = Path(
+    os.environ.get(
+        "PRAVOPYS_DATA_DIR",
+        str(_REPO_ROOT / "src/pravopys/data"),
+    )
+)
 
 _RE_SEC_HEADING = re.compile(r"^#{1,4}\s*§\s*(\d+)\.\s*(.+)$")
 _RE_PART_HEADING = re.compile(r"^#{1,3}\s*(4\.\d+(?:\.\d+)*)\.\s*(.+)$")
@@ -50,9 +62,9 @@ def main() -> None:
         if current_sec is None:
             return
         raw_body = "\n".join(buf).strip()
-        summary_lines = [l.strip() for l in buf if l.strip() and not l.strip().startswith("#")]
+        summary_lines = [line.strip() for line in buf if line.strip() and not line.strip().startswith("#")]
         summary = " ".join(summary_lines[:3])[:420]
-        notes = [l.strip() for l in buf if l.strip().startswith("Примітка")]
+        notes = [line.strip() for line in buf if line.strip().startswith("Примітка")]
         sections[current_sec] = {
             "section": current_sec,
             "part": current_part,

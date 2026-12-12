@@ -1,6 +1,6 @@
 [package]
 name = "pravopys-rs"
-version = "1.0.2"
+version = "1.0.3"
 edition = "2021"
 license = "MIT"
 description = "Zero-dependency, #![forbid(unsafe_code)] pure safe Rust lexical scanner and span masker for Ukrainian Orthography 2026 (pravopys)"
