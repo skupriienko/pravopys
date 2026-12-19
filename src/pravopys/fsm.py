@@ -38,7 +38,7 @@ def is_machine_wire_payload(text: str) -> bool:
     stripped = text.lstrip()
     if not stripped:
         return False
-    if stripped.startswith(("~= QLOOM/", "~= QUIPU/", '{"jsonrpc":', "syntax = \"proto")):
+    if stripped.startswith(("~= QLOOM/", "~= QUIPU/", '{"jsonrpc":', 'syntax = "proto')):
         return True
     upper = stripped[:120].upper()
     return upper.startswith(("CREATE TABLE ", "ALTER TABLE ", "SELECT ", "INSERT INTO "))

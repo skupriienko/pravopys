@@ -33,7 +33,7 @@ def test_all_168_sections_covered_and_indexed() -> None:
 
 
 def test_rust_and_python_scanner_parity() -> None:
-    sample = "Текст `code` [1] [[ВУЕ]] https://vue.gov.ua м'яч пiдпис и ы \"лапки\"  слово."
+    sample = 'Текст `code` [1] [[ВУЕ]] https://vue.gov.ua м\'яч пiдпис и ы "лапки"  слово.'
     py_scan = scan_text_fast(sample, force_python=True)
     assert py_scan["backend"] == "python"
     assert len(py_scan["protected_spans"]) >= 4
@@ -132,4 +132,3 @@ def test_zero_unsafe_and_zero_c_abi_invariant() -> None:
             timeout=5.0,
         )
         assert b'"backend":"rust"' in proc.stdout
-

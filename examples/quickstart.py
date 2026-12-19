@@ -17,8 +17,7 @@ def main() -> None:
     print("Pure Safe Rust backend available:", is_rust_available())
 
     sample = (
-        "Цей проект обєднав пів-Києва, грунтовий ганок і 2010-2026 рр. "
-        "У прикладі `project` [1] залишається незмінним."
+        "Цей проект обєднав пів-Києва, грунтовий ганок і 2010-2026 рр. У прикладі `project` [1] залишається незмінним."
     )
     lint_res = check_text(sample, config=preset_defaults("general"), fix=True)
     print("Diagnostics:", len(lint_res.diagnostics), "Applied fixes:", lint_res.applied_fixes)

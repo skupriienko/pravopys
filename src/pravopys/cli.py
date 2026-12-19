@@ -67,7 +67,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_check.add_argument("--select", help="Comma-separated rule codes/prefixes")
     p_check.add_argument("--extend-select", help="Additional rule codes/prefixes")
     p_check.add_argument("--ignore", help="Comma-separated rules to ignore")
-    p_check.add_argument("--profile", help="Preset profile (general, academic, media, strict-2026, vue-manuscript, vue-portal)")
+    p_check.add_argument(
+        "--profile", help="Preset profile (general, academic, media, strict-2026, vue-manuscript, vue-portal)"
+    )
     p_check.add_argument("--config", type=Path, help="Explicit config file path")
     p_check.add_argument("--isolated", action="store_true", help="Ignore config files")
     p_check.add_argument("--preview", action="store_true", help="Enable preview rules")
@@ -79,7 +81,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_check.add_argument("--add-noqa", action="store_true", help="Insert inline noqa directives")
     p_check.add_argument("--exit-non-zero-on-fix", action="store_true", help="Exit 1 if fixes were applied")
     p_check.add_argument("--stdin-filename", default="<stdin>", help="Virtual filename for stdin")
-    p_check.add_argument("--output-format", default="full", choices=["full", "concise", "json", "grouped", "github", "gitlab", "junit", "rdjson", "sarif"])
+    p_check.add_argument(
+        "--output-format",
+        default="full",
+        choices=["full", "concise", "json", "grouped", "github", "gitlab", "junit", "rdjson", "sarif"],
+    )
     p_check.add_argument("--watch", action="store_true", help="Watch files for changes")
 
     # 2. format

@@ -17,12 +17,8 @@ else:  # pragma: no cover
 VALID_PROFILES: frozenset[str] = frozenset(
     {"general", "academic", "media", "strict-2026", "vue-manuscript", "vue-portal"}
 )
-VALID_VARIANT_POLICIES: frozenset[str] = frozenset(
-    {"preserve", "academic-main", "variant-b", "consistent-per-doc"}
-)
-VALID_FEMINITIVE_POLICIES: frozenset[str] = frozenset(
-    {"normative", "official-masculine", "prefer-feminine"}
-)
+VALID_VARIANT_POLICIES: frozenset[str] = frozenset({"preserve", "academic-main", "variant-b", "consistent-per-doc"})
+VALID_FEMINITIVE_POLICIES: frozenset[str] = frozenset({"normative", "official-masculine", "prefer-feminine"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -183,10 +179,18 @@ def _apply_dict(base: PravopysConfig, data: dict[str, Any], source_label: str) -
                 pfi[str(pat)] = tuple(str(c) for c in codes)
 
     allowed_raw = merged.get("allowed-words", merged.get("allowed_words"))
-    allowed = base.allowed_words | frozenset(str(x).lower() for x in allowed_raw) if isinstance(allowed_raw, (list, tuple)) else base.allowed_words
+    allowed = (
+        base.allowed_words | frozenset(str(x).lower() for x in allowed_raw)
+        if isinstance(allowed_raw, (list, tuple))
+        else base.allowed_words
+    )
 
     prot_raw = merged.get("protected-terms", merged.get("protected_terms"))
-    prot = base.protected_terms | frozenset(str(x) for x in prot_raw) if isinstance(prot_raw, (list, tuple)) else base.protected_terms
+    prot = (
+        base.protected_terms | frozenset(str(x) for x in prot_raw)
+        if isinstance(prot_raw, (list, tuple))
+        else base.protected_terms
+    )
 
     return replace(
         base,

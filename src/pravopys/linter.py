@@ -184,14 +184,11 @@ def format_diagnostics(results: list[LintResult], output_format: str = "full") -
         return json.dumps([d.to_dict() for d in all_diags], ensure_ascii=False, indent=2)
 
     if fmt == "concise":
-        return "\n".join(
-            f"{d.filename}:{d.line}:{d.column}: {d.code} {d.message}" for d in all_diags
-        )
+        return "\n".join(f"{d.filename}:{d.line}:{d.column}: {d.code} {d.message}" for d in all_diags)
 
     if fmt == "github":
         return "\n".join(
-            f"::warning file={d.filename},line={d.line},col={d.column},title={d.code}::{d.message}"
-            for d in all_diags
+            f"::warning file={d.filename},line={d.line},col={d.column},title={d.code}::{d.message}" for d in all_diags
         )
 
     if fmt == "gitlab":

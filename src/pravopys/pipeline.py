@@ -49,7 +49,7 @@ def run_pravopys_chain(
         }
 
     scan_before = scan_text_fast(text)
-    protected_before = [text[int(s):int(e)] for s, e, _ in scan_before.get("protected_spans", [])]
+    protected_before = [text[int(s) : int(e)] for s, e, _ in scan_before.get("protected_spans", [])]
 
     lint_res = check_text(
         text,
@@ -68,7 +68,7 @@ def run_pravopys_chain(
 
     final_res = check_text(working, config=cfg, filename=filename, fix=False)
     scan_after = scan_text_fast(working)
-    protected_after = [working[int(s):int(e)] for s, e, _ in scan_after.get("protected_spans", [])]
+    protected_after = [working[int(s) : int(e)] for s, e, _ in scan_after.get("protected_spans", [])]
     spans_ok = protected_before == protected_after
 
     digest = hashlib.sha256(working.encode("utf-8")).hexdigest()

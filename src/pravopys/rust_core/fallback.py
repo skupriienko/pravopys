@@ -60,10 +60,10 @@ def _python_scan_fallback(text: str) -> dict[str, Any]:
     typo_hits: list[list[Any]] = []
 
     for m in re.finditer(r" {2,}", text):
-        if not any(occupied[m.start():m.end()]):
+        if not any(occupied[m.start() : m.end()]):
             typo_hits.append([m.start(), m.end(), "double_space"])
     for m in re.finditer(r" - ", text):
-        if not any(occupied[m.start():m.end()]):
+        if not any(occupied[m.start() : m.end()]):
             typo_hits.append([m.start(), m.end(), "spaced_hyphen"])
     for idx, ch in enumerate(text):
         if ch == '"' and not occupied[idx]:
@@ -77,7 +77,7 @@ def _python_scan_fallback(text: str) -> dict[str, Any]:
             continue
         tok = m.group(0)
         word_count += 1
-        has_cyr = any("\u0400" <= c <= "\u052F" for c in tok)
+        has_cyr = any("\u0400" <= c <= "\u052f" for c in tok)
         has_lat = any("A" <= c <= "Z" or "a" <= c <= "z" for c in tok)
         if has_cyr:
             cyr_word_count += 1

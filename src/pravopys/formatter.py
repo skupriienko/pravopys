@@ -58,10 +58,11 @@ def _format_prose_segment(segment: str, cfg: PravopysConfig) -> str:
         out = _RE_CYR_APOS.sub("’", out)
 
     if cfg.quote_style == "guillemets":
+
         def _quote_sub(m: re.Match[str]) -> str:
             inner = m.group(1)
             # Only convert if quotes enclose at least one Cyrillic char
-            if any("\u0400" <= c <= "\u052F" for c in inner):
+            if any("\u0400" <= c <= "\u052f" for c in inner):
                 return f"«{inner}»"
             return m.group(0)
 

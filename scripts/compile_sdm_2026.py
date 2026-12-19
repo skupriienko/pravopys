@@ -48,7 +48,9 @@ def main() -> None:
             body_start = idx
         if "§ 168." in ln and idx > 1000:
             seen_168 = True
-        if seen_168 and (ln.strip() in {"# Покажчик", "Покажчик", "ПОКАЖЧИК"} or (idx > body_start + 5000 and ln.strip() == "А")):
+        if seen_168 and (
+            ln.strip() in {"# Покажчик", "Покажчик", "ПОКАЖЧИК"} or (idx > body_start + 5000 and ln.strip() == "А")
+        ):
             index_start = idx
             break
 

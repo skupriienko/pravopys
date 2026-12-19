@@ -22,7 +22,9 @@ from pravopys.mcp_server import (
 
 def test_mcp_server_12_tools_and_protocol() -> None:
     srv = PravopysMCPServer()
-    init_resp = srv.handle_request({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25"}})
+    init_resp = srv.handle_request(
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25"}}
+    )
     assert init_resp is not None
     assert init_resp["result"]["protocolVersion"] == "2025-11-25"
 
@@ -57,7 +59,12 @@ def test_mcp_server_12_tools_and_protocol() -> None:
 
 def test_lsp_server_lifecycle_and_actions() -> None:
     lsp = PravopysLSPServer()
-    assert lsp.handle_message({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})[0]["result"]["capabilities"]["hoverProvider"] is True
+    assert (
+        lsp.handle_message({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})[0]["result"][
+            "capabilities"
+        ]["hoverProvider"]
+        is True
+    )
 
     uri = "file:///article.md"
     pub = lsp.handle_message(
@@ -70,10 +77,19 @@ def test_lsp_server_lifecycle_and_actions() -> None:
     assert pub[0]["method"] == "textDocument/publishDiagnostics"
     assert len(pub[0]["params"]["diagnostics"]) >= 1
 
-    actions = lsp.handle_message({"jsonrpc": "2.0", "id": 2, "method": "textDocument/codeAction", "params": {"textDocument": {"uri": uri}}})
+    actions = lsp.handle_message(
+        {"jsonrpc": "2.0", "id": 2, "method": "textDocument/codeAction", "params": {"textDocument": {"uri": uri}}}
+    )
     assert len(actions[0]["result"]) >= 1
 
-    hover = lsp.handle_message({"jsonrpc": "2.0", "id": 3, "method": "textDocument/hover", "params": {"textDocument": {"uri": uri}, "position": {"line": 0, "character": 5}}})
+    hover = lsp.handle_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "textDocument/hover",
+            "params": {"textDocument": {"uri": uri}, "position": {"line": 0, "character": 5}},
+        }
+    )
     assert "LOAN126" in hover[0]["result"]["contents"]["value"]
 
 
@@ -101,7 +117,9 @@ def test_mcp_protocol_2026_07_28_and_stdin_line_guard(monkeypatch: pytest.Monkey
     srv = PravopysMCPServer()
     assert "2026-07-28" in SUPPORTED_PROTOCOL_VERSIONS
     for ver in ("2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"):
-        resp = srv.handle_request({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": ver}})
+        resp = srv.handle_request(
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": ver}}
+        )
         assert resp is not None
         assert resp["result"]["protocolVersion"] == ver
 
@@ -138,7 +156,9 @@ def test_lsp_did_close_and_lru_eviction() -> None:
     assert len(lsp.documents) == MAX_OPEN_DOCUMENTS
 
     # Touch doc-0 (didSave access), doc-1 (didChange), doc-2 (didOpen), doc-3 (hover)
-    lsp.handle_message({"jsonrpc": "2.0", "method": "textDocument/didSave", "params": {"textDocument": {"uri": "file:///doc-0.md"}}})
+    lsp.handle_message(
+        {"jsonrpc": "2.0", "method": "textDocument/didSave", "params": {"textDocument": {"uri": "file:///doc-0.md"}}}
+    )
     lsp.handle_message(
         {
             "jsonrpc": "2.0",
@@ -178,7 +198,18 @@ def test_lsp_did_close_and_lru_eviction() -> None:
         assert evicted not in lsp.documents
 
     # didClose removes document and is idempotent
-    close_out = lsp.handle_message({"jsonrpc": "2.0", "method": "textDocument/didClose", "params": {"textDocument": {"uri": "file:///doc-0.md"}}})
+    close_out = lsp.handle_message(
+        {"jsonrpc": "2.0", "method": "textDocument/didClose", "params": {"textDocument": {"uri": "file:///doc-0.md"}}}
+    )
     assert close_out == []
     assert "file:///doc-0.md" not in lsp.documents
-    assert lsp.handle_message({"jsonrpc": "2.0", "method": "textDocument/didClose", "params": {"textDocument": {"uri": "file:///missing.md"}}}) == []
+    assert (
+        lsp.handle_message(
+            {
+                "jsonrpc": "2.0",
+                "method": "textDocument/didClose",
+                "params": {"textDocument": {"uri": "file:///missing.md"}},
+            }
+        )
+        == []
+    )
