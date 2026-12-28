@@ -1,0 +1,14 @@
+- id: pravopys
+  name: pravopys (lint)
+  description: Run 'pravopys check' on Ukrainian prose, Markdown, and documentation.
+  entry: pravopys check --output-format=concise
+  language: python
+  types_or: [markdown, text, rst]
+  args: []
+- id: pravopys-format
+  name: pravopys-format
+  description: Run 'pravopys format' on Ukrainian prose, Markdown, and documentation.
+  entry: pravopys format
+  language: python
+  types_or: [markdown, text, rst]
+  args: []
