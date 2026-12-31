@@ -1,8 +1,10 @@
 [package]
 name = "pravopys-rs"
-version = "1.1.0"
+version = "1.1.1"
 edition = "2021"
-license = "MIT"
+license = "Apache-2.0"
+homepage = "https://skupriienko.github.io/pravopys/"
+repository = "https://github.com/skupriienko/pravopys"
 description = "Zero-dependency, #![forbid(unsafe_code)] pure safe Rust lexical scanner and span masker for Ukrainian Orthography 2026 (pravopys)"
 
 [lib]

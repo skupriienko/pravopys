@@ -2,16 +2,26 @@
 
 from __future__ import annotations
 
+import importlib
 import json
 import sys
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
-if sys.version_info >= (3, 11):
-    import tomllib
-else:  # pragma: no cover
-    tomllib: Any = None
+
+def _load_tomllib() -> Any:
+    if sys.version_info >= (3, 11):
+        import tomllib as _std_tomllib
+
+        return _std_tomllib
+    try:  # pragma: no cover
+        return importlib.import_module("tomli")
+    except ImportError:  # pragma: no cover
+        return None
+
+
+tomllib: Any = _load_tomllib()
 
 
 VALID_PROFILES: frozenset[str] = frozenset(
@@ -127,7 +137,7 @@ def preset_defaults(profile: str) -> PravopysConfig:
 def _parse_toml_text(text: str) -> dict[str, Any]:
     if tomllib is not None:
         return dict(tomllib.loads(text))
-    raise RuntimeError("Python 3.11+ tomllib is required for TOML parsing.")
+    raise RuntimeError("Python 3.11+ tomllib (or tomli on Python 3.10) is required for TOML parsing.")
 
 
 def _extract_pravopys_section(raw: dict[str, Any], path: Path) -> dict[str, Any]:

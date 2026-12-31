@@ -1,10 +1,9 @@
-/* pravopys v1.1.0 — Deterministic Ukrainian Orthography 2026 (SDM §§ 1–168) Browser/Node Engine
+/* pravopys v1.1.1 — Deterministic Ukrainian Orthography 2026 (SDM §§ 1–168) Browser/Node Engine
  * Apache-2.0 License | Zero external dependencies | Zero unsafe DOM sinks
  */
 (function (root) {
   "use strict";
 
-  var VERSION = "1.1.0";
   var GITHUB_ISSUES_URL = "https://github.com/skupriienko/pravopys/issues/new/choose";
 
   var STANDARD_META = Object.freeze({
@@ -20,6 +19,7 @@
   });
 
   var EMBEDDED_DATA = /*__PRAVOPYS_EMBEDDED_DATA__*/null;
+  var VERSION = (EMBEDDED_DATA && EMBEDDED_DATA.version) ? String(EMBEDDED_DATA.version) : "1.1.1";
 
   function makeMap(obj) {
     var m = Object.create(null);

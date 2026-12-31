@@ -1,11 +1,11 @@
 [build-system]
-requires = ["setuptools>=75.0.0", "wheel"]
+requires = ["setuptools>=75.0.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "pravopys"
-version = "1.1.0"
-description = "Catch Ukrainian Orthography 2026 (§§ 1–168) spelling, apostrophe, and typography drift without corrupting code or LaTeX using a span-safe formatter, Pure Safe Rust scanner, LSP, and 12-tool MCP."
+version = "1.1.1"
+description = "Ukrainian Orthography 2026 (§§ 1–168) linter, span-safe formatter, Pure Safe Rust scanner, zero-dependency browser/Node ES6+ engine, LSP, and 12-tool MCP without corrupting code or LaTeX."
 readme = "README.md"
 authors = [
   { name = "Serhii Kupriienko", email = "61395455+skupriienko@users.noreply.github.com" }
@@ -23,10 +23,14 @@ keywords = [
   "nlp",
   "rust",
   "lsp",
-  "mcp"
+  "mcp",
+  "javascript",
+  "browser"
 ]
 classifiers = [
   "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Environment :: Web Environment",
   "Intended Audience :: Developers",
   "Intended Audience :: Education",
   "Intended Audience :: Science/Research",
@@ -51,14 +55,18 @@ dev = [
   "pytest>=8.0.0",
   "hypothesis>=6.100.0",
   "ruff>=0.11.0",
-  "mypy>=1.14.0"
+  "mypy>=1.14.0",
+  "tomli>=2.0.1; python_version < '3.11'"
 ]
 
 [project.scripts]
 pravopys = "pravopys.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/skupriienko/pravopys"
+Homepage = "https://skupriienko.github.io/pravopys/"
+"Online Validator" = "https://skupriienko.github.io/pravopys/"
+Documentation = "https://github.com/skupriienko/pravopys/tree/main/docs"
+Changelog = "https://github.com/skupriienko/pravopys/blob/main/CHANGELOG.md"
 Repository = "https://github.com/skupriienko/pravopys.git"
 Issues = "https://github.com/skupriienko/pravopys/issues"
 

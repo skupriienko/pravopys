@@ -1,7 +1,7 @@
 # Pravopys Technical Specification (`docs/spec.md`)
 
 **Standard:** Ukrainian Orthography 2026 (NKSCDM `§§ 1–168`)  
-**Package Version:** `1.1.0`
+**Package Version:** `1.1.1`
 
 ## 1. Overview
 
@@ -27,5 +27,5 @@
 ## 5. Architecture & Tooling
 
 - **Pure Safe Rust Scanner (`rust/`):** `#![forbid(unsafe_code)]` `O(N)` UTF-8 scanner (`pravopys-rs`) for protected spans, Cyrillic/Latin homoglyphs, non-Ukrainian Cyrillic characters (`ы`, `э`, `ё`, `ъ`), and typographic defects over a length-prefixed stdio pipe (`rust_bridge.py`: `is_rust_available`, `scan_text_fast`), with 1:1 pure-Python fallback.
-- **Browser/Node Engine (`src/pravopys/web/`):** Canonical `window.Pravopys2026` JS engine (`engine.js`) and compact payload bundler (`bundle.py`: `compile_web_payload`, `build_standalone_js`) with zero external dependencies and 1:1 Python/JS parity.
+- **Browser/Node Engine (`src/pravopys/web/`):** Canonical `window.Pravopys2026` (`v1.1.1`) JS engine (`engine.js`) and compact payload bundler (`bundle.py`: `compile_web_payload`, `build_standalone_js`) with zero external dependencies, 1:1 Python/JS parity, and live zero-egress reference deployment at `https://skupriienko.github.io/pravopys/` (`connect-src 'none'`, SHA-384 SRI, zero local-filesystem coupling).
 - **CLI, LSP & MCP:** `pravopys` CLI (`check`, `format`, `rule`, `rules`, `index`, `explain`, `config`, `schema`, `server`, `mcp`), Stdio LSP (`lsp_server.py`), and 12-tool Stdio JSON-RPC 2.0 MCP server (`mcp_server.py`).

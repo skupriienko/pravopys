@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import subprocess  # nosec B404
 import sys
@@ -21,14 +22,21 @@ def _discover_pkg_dir() -> str:
     return "src"
 
 
-def _run(cmd: list[str]) -> int:
+def _run(cmd: list[str], *, env: dict[str, str] | None = None) -> int:
     print(f"+ {' '.join(cmd)}")
-    proc = subprocess.run(cmd, cwd=str(ROOT), check=False)  # nosec B603  # noqa: S603
+    proc = subprocess.run(  # nosec B603  # noqa: S603
+        cmd,
+        cwd=str(ROOT),
+        stdin=subprocess.DEVNULL,
+        timeout=300,
+        check=False,
+        env=env,
+    )
     return proc.returncode
 
 
 def do_lint() -> int:
-    targets = [p for p in ("src", "tests") if (ROOT / p).exists()]
+    targets = [p for p in ("src", "tests", "scripts") if (ROOT / p).exists()]
     return _run([sys.executable, "-m", "ruff", "check", *targets]) if targets else 0
 
 
@@ -39,10 +47,24 @@ def do_typecheck() -> int:
 
 def do_test() -> int:
     rc = 0
-    if (ROOT / "rust" / "Cargo.toml").is_file() and shutil.which("cargo"):
-        rc = _run(["cargo", "test", "--manifest-path", "rust/Cargo.toml"])
+    cargo_bin = shutil.which("cargo")
+    if (ROOT / "rust" / "Cargo.toml").is_file() and cargo_bin:
+        rc = _run([cargo_bin, "test", "--manifest-path", "rust/Cargo.toml"])
         if rc != 0:
             return rc
+    js_dir = ROOT / "tests" / "js"
+    node_bin = shutil.which("node")
+    if node_bin and js_dir.is_dir():
+        js_tests = sorted(
+            str(p.relative_to(ROOT))
+            for p in js_dir.iterdir()
+            if p.is_file() and p.suffix in {".mjs", ".js"}
+        )
+        if js_tests:
+            js_env = {**os.environ, "PRAVOPYS_PYTHON": sys.executable}
+            rc = _run([node_bin, "--test", *js_tests], env=js_env)
+            if rc != 0:
+                return rc
     return _run([sys.executable, "-m", "pytest", "-W", "error", "-m", "not fuzz_long"])
 
 

@@ -1,4 +1,4 @@
-"""Linguistic hardening, bundle hygiene, and Python/JS 1:1 parity tests for pravopys v1.1.0."""
+"""Linguistic hardening, bundle hygiene, and Python/JS 1:1 parity tests for pravopys v1.1.1."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ from pravopys.web import build_standalone_js, compile_web_payload
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
-def test_version_unified_to_1_1_0() -> None:
+def test_version_unified_to_1_1_1() -> None:
     from pravopys.cli import __version__ as cli_ver
     from pravopys.linter import format_diagnostics
     from pravopys.lsp_server import PravopysLSPServer
@@ -38,7 +38,7 @@ def test_version_unified_to_1_1_0() -> None:
     from pravopys.pipeline import run_pravopys_chain
     from pravopys.svg import render_scorecard_svg
 
-    assert __version__ == "1.1.0"
+    assert __version__ == "1.1.1"
     assert cli_ver == __version__
     assert f"v{__version__}" in render_scorecard_svg(run_pravopys_chain("Тест."))
     sarif = json.loads(format_diagnostics([check_text("Цей проект.")], "sarif"))
@@ -180,7 +180,7 @@ def test_cmp035_cmp036_typ001_typ004_typ006_typ007_and_calques() -> None:
 
 def test_web_bundle_hygiene_size_and_js_parity() -> None:
     payload = compile_web_payload(include_lexicon=True, include_sections=True)
-    assert payload["version"] == "1.1.0"
+    assert payload["version"] == "1.1.1"
     assert all(not meta[1].startswith("sdm-sec-") for meta in payload["rulesMeta"].values())
     assert len(payload["sections"]) == 169  # 4.1 + 1..168
     assert payload["sections"][0][0] == "4.1"

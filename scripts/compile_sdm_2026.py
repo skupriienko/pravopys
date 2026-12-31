@@ -8,9 +8,11 @@ import hashlib
 import json
 import os
 import re
-import subprocess
+import shutil
+import subprocess  # nosec B404
 import sys
 import unicodedata
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -144,8 +146,9 @@ def strip_stress(text: str) -> str:
 
 def extract_pdf_pages(pdf_path: Path) -> list[str]:
     """Extract layout-preserving UTF-8 text per page via Poppler pdftotext."""
-    proc = subprocess.run(
-        ["pdftotext", "-layout", str(pdf_path), "-"],
+    pdftotext_bin = shutil.which("pdftotext") or "pdftotext"
+    proc = subprocess.run(  # nosec B603  # noqa: S603
+        [pdftotext_bin, "-layout", str(pdf_path), "-"],
         stdin=subprocess.DEVNULL,
         capture_output=True,
         check=True,
@@ -258,9 +261,7 @@ def _is_table_continuation(ln: str) -> bool:
     if lead >= 10 or re.search(r"\S {4,}\S", s) or s.startswith("(") or s.startswith("…"):
         return True
     # Single-word or hyphen-segmented paradigm cell like "га́рн-ий"
-    if len(s.split()) <= 2 and "-" in s:
-        return True
-    return False
+    return bool(len(s.split()) <= 2 and "-" in s)
 
 
 def _merge_superscript_fraction_lines(lines: list[str]) -> list[str]:
@@ -279,8 +280,8 @@ def _merge_superscript_fraction_lines(lines: list[str]) -> list[str]:
             nxt = lines[i + 1]
             num_iter = iter(nums)
 
-            def _fill(m: re.Match[str]) -> str:
-                n = next(num_iter, "")
+            def _fill(_m: re.Match[str], it: Iterator[str] = num_iter) -> str:
+                n = next(it, "")
                 return f"{n}\u2044"
 
             merged.append(re.sub(r"(?<!\d)\u2044", _fill, nxt))
@@ -350,10 +351,15 @@ def parse_sections(pages: list[str], toc_sections: dict[int, dict[str, Any]]) ->
         cut_at = len(raw_lines)
         for i in range(max(0, len(raw_lines) - 12), len(raw_lines)):
             s = raw_lines[i].strip()
-            if pno != 17 and re.fullmatch(r"\d{1,2}", s) and 1 <= int(s) <= 25:
-                if i + 1 < len(raw_lines) and re.match(r"^\s*(?:Про |Правопис )", raw_lines[i + 1]):
-                    cut_at = i
-                    break
+            if (
+                pno != 17
+                and re.fullmatch(r"\d{1,2}", s)
+                and 1 <= int(s) <= 25
+                and i + 1 < len(raw_lines)
+                and re.match(r"^\s*(?:Про |Правопис )", raw_lines[i + 1])
+            ):
+                cut_at = i
+                break
         page_clean = _merge_superscript_fraction_lines(raw_lines[:cut_at])
         for ln in page_clean:
             if re.match(r"^\s*_{5,}\s*$", ln):

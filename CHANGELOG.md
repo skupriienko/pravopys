@@ -2,6 +2,20 @@
 
 All notable changes to `pravopys` are documented in this file.
 
+## [1.1.1] - 2026-12-31
+
+### Added
+- **Packaging & Zero-Leakage Guard (`tests/test_zero_leakage_and_packaging.py`):** Added automated checks verifying `1.1.1` version parity across Python, `pyproject.toml`, `rust/Cargo.toml`, and `compile_web_payload()`, `Apache-2.0` license parity, `#![forbid(unsafe_code)]` with zero `unsafe` blocks in `rust/src/`, zero unsafe DOM/filesystem sinks in `src/pravopys/web/engine.js`, and zero private-token leakage.
+- **Browser & Zero-Egress Static Web SDK Documentation:** Documented `pravopys.web` (`compile_web_payload()`, `build_standalone_js()`, `window.Pravopys2026`), verified SDM-2026 normative provenance, and the live zero-egress validator at `https://skupriienko.github.io/pravopys/` (`connect-src 'none'`, SHA-384 SRI, zero local-filesystem coupling) across `README.md`, `docs/INTEGRATIONS.md`, and `SECURITY.md`.
+
+### Changed
+- **CI & Subprocess Hardening (`.github/workflows/ci.yml`, `scripts/manage_pkg.py`):** Added top-level `permissions: contents: read`, expanded Python CI matrix to `3.10–3.13`, added Node.js 22 `node --test` execution for `tests/js/`, upgraded type checks to `mypy --strict src/pravopys` and tests to `pytest -q -W error`, and hardened `scripts/manage_pkg.py` with `stdin=subprocess.DEVNULL`, `timeout=300`, and `tests/js/` execution.
+- **Metadata & TQR Sidecar Plugin Sync:** Updated `pyproject.toml` and `rust/Cargo.toml` URLs/classifiers/keywords for the browser/Node SDK and synced the TQR sidecar plugin to `1.1.1`.
+
+### Fixed
+- **Rust Crate License Parity (`rust/Cargo.toml`):** Aligned `license` from `MIT` to `Apache-2.0` matching `LICENSE`, `NOTICE`, and `pyproject.toml`.
+- **Canonical 16-Prefix Documentation Cleanup:** Removed nonexistent legacy prefix aliases (`ALT`, `FOR`, `PRE`, `SUF`) from `README.md` and `docs/RULES_REFERENCE.md` to match `PREFIX_DESCRIPTIONS` in `src/pravopys/rules/catalog.py` 1:1, and unified documentation version strings to `1.1.1`.
+
 ## [1.1.0] - 2026-12-31
 
 ### Added

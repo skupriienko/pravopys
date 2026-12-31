@@ -1,6 +1,6 @@
 ---
 name: pravopys
-description: Ruff-inspired Ukrainian Orthography 2026 (§§ 1–168 + Покажчик) linter, idempotent formatter, browser engine (v1.1.0), Stdio LSP, and 12-tool MCP engine.
+description: Ruff-inspired Ukrainian Orthography 2026 (§§ 1–168 + Покажчик) linter, idempotent formatter, browser engine (v1.1.1), Stdio LSP, and 12-tool MCP engine.
 ---
 
 # `pravopys` Agent Skill
@@ -12,7 +12,7 @@ Use `pravopys` whenever checking, normalizing, or auditing Ukrainian text agains
 - **Idempotent Formatter (`format_text` / `pravopys format`):** Guarantees `format(format(x)) == format(x)`, supports `--range` formatting, and respects `# pravopys: fmt: skip/off/on`.
 - **Protected-Span Isolation:** Never mutates Markdown fenced/inline code, URLs, LaTeX math, MediaWiki `[[...]]` / `{{...}}` / `<ref>...</ref>`, or `[1]` citations.
 - **Built-in Profiles:** `general` (`variant-policy="preserve"`), `academic`, `media`, `strict-2026`, `encyclopedic`, `encyclopedic-manuscript`, `encyclopedic-portal`.
-- **Canonical Browser Engine (`pravopys.web`):** Exposes `window.Pravopys2026` (`v1.1.0`) with 1:1 Python/JS parity, `compile_web_payload()`, and `build_standalone_js()`.
+- **Canonical Browser Engine (`pravopys.web`):** Exposes `window.Pravopys2026` (`v1.1.1`) with 1:1 Python/JS parity, `compile_web_payload()`, `build_standalone_js()`, and the live zero-egress validator at `https://skupriienko.github.io/pravopys/`.
 - **12-Tool Stdio MCP Server:** Run `pravopys mcp` for tool-chaining inside agent workflows.
 
 ## Quick Commands
