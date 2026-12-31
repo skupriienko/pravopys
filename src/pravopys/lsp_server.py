@@ -7,6 +7,7 @@ import sys
 from collections import OrderedDict
 from typing import Any, BinaryIO
 
+from ._version import __version__
 from .config import PravopysConfig
 from .formatter import format_text
 from .linter import check_text
@@ -64,7 +65,7 @@ class PravopysLSPServer:
                             "documentRangeFormattingProvider": True,
                             "hoverProvider": True,
                         },
-                        "serverInfo": {"name": "pravopys-lsp", "version": "1.0.1"},
+                        "serverInfo": {"name": "pravopys-lsp", "version": __version__},
                     },
                 }
             )

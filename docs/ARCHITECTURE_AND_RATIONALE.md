@@ -19,7 +19,7 @@ Natural-language linters over Markdown, MediaWiki, and source documentation oper
 
 - **Zero Runtime Dependencies (`dependencies = []`) & Zero `unsafe` Code:** Neural taggers add hundreds of megabytes of wheel weight and non-deterministic latency, while C-ABI / `ctypes` shared libraries introduce `unsafe` pointer/lifetime hazards and glibc ABI coupling. `pravopys` chooses zero-dependency Python 3.10+ paired with an optional `std`-only Pure Safe Rust (`#![forbid(unsafe_code)]`) `rlib` + `pravopys-rs` binary.
 - **Safe vs Unsafe Fix Separation:** Orthographic typos (`проект` -> `проєкт`, `ганок` -> `ґанок`) are marked `FixSafety.SAFE`, whereas context-dependent euphony (`у/в`) and morphological calques (`INF104`, `INF116`) require explicit `--unsafe-fixes`.
-- **Variant Policy Isolation:** The 2026 Standard allows parallel doublets (e.g., `індик`/`индик`, `кафедра`/`катедра`, `ефір`/`етер`). Default `general` uses `variant-policy = "preserve"` to avoid stylistic churn, while `vue-manuscript` enforces `"academic-main"`.
+- **Variant Policy Isolation:** The 2026 Standard allows parallel doublets (e.g., `аудиторія`/`авдиторія`, `кафедра`/`катедра`, `ефір`/`етер`; note § 2 codifies `інди́к` with initial `і`). Default `general` uses `variant-policy = "preserve"` to avoid stylistic churn, while `encyclopedic-manuscript` enforces `"academic-main"`.
 
 ## 4. Language Runtime & Stdlib Implementation
 
@@ -30,5 +30,5 @@ Natural-language linters over Markdown, MediaWiki, and source documentation oper
 ## 5. SDK Use Cases & Edge Cases
 
 - **Inline Suppressions:** `# pravopys: noqa: CODE` and `<!-- pravopys: noqa -->` suppress diagnostics per line, while `# pravopys: fmt: skip` and `<!-- pravopys: fmt: off/on -->` isolate unformatted blocks.
-- **Stress-Marked Encyclopedic Headwords:** `U+0301` marks in VUE headwords (`Борзна́ — місто`) are stripped during orthographic lookup so stressed words still match rules, while `VUE001` checks that the headword actually carries `U+0301`.
+- **Stress-Marked Encyclopedic Headwords:** `U+0301` marks in encyclopedic headwords (`Борзна́ — місто`) are stripped during orthographic lookup so stressed words still match rules, while `ENC001` checks that the headword actually carries `U+0301`.
 - **Range Formatting:** `--range 10:1-25:1` formats only the requested line/column slice while preserving surrounding bytes.

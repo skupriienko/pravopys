@@ -1,4 +1,4 @@
-"""Compiled normative data loader for SDM-2026 (§§ 1-168 + Покажчик) and VUE canon."""
+"""Compiled normative data loader for SDM-2026 (§§ 1-168 + Покажчик) and encyclopedic style."""
 
 from __future__ import annotations
 
@@ -10,10 +10,36 @@ from typing import Any
 
 _DATA_DIR = Path(__file__).resolve().parent
 
+_LATIN_ACUTE_TO_CYR = str.maketrans(
+    {
+        "á": "а",
+        "à": "а",
+        "é": "е",
+        "è": "е",
+        "í": "і",
+        "ì": "і",
+        "ó": "о",
+        "ò": "о",
+        "ý": "у",
+        "ỳ": "у",
+        "Á": "А",
+        "À": "А",
+        "É": "Е",
+        "È": "Е",
+        "Í": "І",
+        "Ì": "І",
+        "Ó": "О",
+        "Ò": "О",
+        "Ý": "У",
+        "Ỳ": "У",
+    }
+)
+
 
 def strip_stress(text: str) -> str:
-    """Strip combining acute/grave stress marks while preserving NFC letters (й, ї)."""
-    cleaned = "".join(ch for ch in unicodedata.normalize("NFD", text) if ch not in ("\u0301", "\u0300"))
+    """Convert PDF Latin-acute vowels to Cyrillic, strip stress marks, and normalize to NFC."""
+    mapped = text.translate(_LATIN_ACUTE_TO_CYR)
+    cleaned = "".join(ch for ch in unicodedata.normalize("NFD", mapped) if ch not in ("\u0301", "\u0300"))
     return unicodedata.normalize("NFC", cleaned)
 
 
@@ -40,16 +66,20 @@ def load_index_lexicon() -> tuple[dict[str, str], ...]:
     return tuple(data)
 
 
+@lru_cache(maxsize=1)
+def _normalized_lexicon() -> tuple[tuple[str, dict[str, str]], ...]:
+    return tuple((strip_stress(entry.get("plain") or entry.get("head", "")).lower(), entry) for entry in load_index_lexicon())
+
+
 def lookup_index(query: str, *, limit: int = 20) -> list[dict[str, str]]:
-    """Lookup words/morphemes in the compiled SDM-2026 Покажчик."""
+    """Lookup words/morphemes in the compiled SDM-2026 Покажчик (NFC, stress-insensitive)."""
     q = strip_stress(query.strip()).lower()
     if not q:
         return []
     exact: list[dict[str, str]] = []
     prefix: list[dict[str, str]] = []
     substr: list[dict[str, str]] = []
-    for entry in load_index_lexicon():
-        plain = entry["plain"]
+    for plain, entry in _normalized_lexicon():
         if plain == q:
             exact.append(entry)
         elif plain.startswith(q):

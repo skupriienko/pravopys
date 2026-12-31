@@ -1,0 +1,59 @@
+name: False Positive (Хибне спрацювання)
+description: Report a word or phrase wrongly flagged by pravopys (SDM-2026 §§ 1–168).
+title: "[FP] "
+labels: ["false-positive", "orthography"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Privacy Notice (Увага щодо приватності):** NEVER paste private, unpublished, or confidential manuscripts here! Share **only** the single flagged word or a minimal synthetic phrase (<= 64 chars).
+  - type: input
+    id: rule_code
+    attributes:
+      label: Rule Code & Section (Код правила та §)
+      placeholder: "e.g., CMP036 (§ 36) or CON006 (§ 6)"
+    validations:
+      required: true
+  - type: input
+    id: snippet
+    attributes:
+      label: Minimal Flagged Snippet (Короткий фрагмент, <= 64 символи)
+      description: Paste ONLY the single word or minimal phrase (never full manuscript text).
+      placeholder: "e.g., біля Києва"
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: Expected Spelling / Behavior (Очікуваний результат)
+      placeholder: "Should not be flagged (or suggest ...)"
+    validations:
+      required: true
+  - type: dropdown
+    id: profile
+    attributes:
+      label: Profile (Профіль)
+      options:
+        - general
+        - academic
+        - media
+        - strict-2026
+        - encyclopedic
+        - encyclopedic-manuscript
+        - encyclopedic-portal
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: pravopys Version (Версія)
+      placeholder: "1.1.0"
+    validations:
+      required: false
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Normative Reference / Notes (Обґрунтування за СДМ-2026)
+      placeholder: Cite the relevant SDM-2026 § or Покажчик entry if applicable.
+    validations:
+      required: false

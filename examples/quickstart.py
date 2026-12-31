@@ -29,8 +29,8 @@ def main() -> None:
     idx_hits = lookup_index("пів", limit=3)
     print("Index hits for 'пів':", [(h.get("term", h.get("plain")), h.get("section")) for h in idx_hits])
 
-    chain = run_pravopys_chain("Борзна — місто. На сьогодні видатний проект.", profile="vue-manuscript")
-    print("VUE chain score:", chain["score"], "Receipt:", chain["receipt_sha256"][:12])
+    chain = run_pravopys_chain("Борзна — місто. На сьогодні видатний проект.", profile="encyclopedic-manuscript")
+    print("ENC chain score:", chain["score"], "Receipt:", chain["receipt_sha256"][:12])
 
     fsm = fuzz_pravopys_fsm(trials=128)
     print("FSM fuzz passed:", fsm["passed"], "Legal walks:", fsm["legal_walks_reached_terminal"])

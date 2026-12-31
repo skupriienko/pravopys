@@ -1,0 +1,35 @@
+name: UX / Tooling Feedback (Зворотний зв’язок щодо інтерфейсу)
+description: Suggest improvements for the CLI, Web UI, LSP, or MCP server.
+title: "[UX] "
+labels: ["ux", "feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Privacy Notice (Увага щодо приватності):** Never attach or paste private, confidential, or unpublished manuscripts.
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Surface (Середовище)
+      options:
+        - Web App (skupriienko.github.io/pravopys)
+        - CLI (pravopys check / format)
+        - LSP Server (IDE integration)
+        - MCP Server (AI assistant integration)
+        - Python SDK / DOCX adapter
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Browser / OS / Version
+      placeholder: "e.g., Firefox 136 / Linux / pravopys 1.1.0"
+    validations:
+      required: false
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Description / Suggestion (Опис пропозиції)
+      placeholder: What would make proofreading or editing smoother?
+    validations:
+      required: true

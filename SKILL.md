@@ -1,17 +1,18 @@
 ---
 name: pravopys
-description: Ruff-inspired Ukrainian Orthography 2026 (§§ 1–168 + 8,942-entry Покажчик) linter, idempotent formatter, Stdio LSP, and 12-tool MCP engine.
+description: Ruff-inspired Ukrainian Orthography 2026 (§§ 1–168 + Покажчик) linter, idempotent formatter, browser engine (v1.1.0), Stdio LSP, and 12-tool MCP engine.
 ---
 
 # `pravopys` Agent Skill
 
-Use `pravopys` whenever checking, normalizing, or auditing Ukrainian text against the official **2026 State Language Standard (`§§ 1–168`)**, typographic norms (`’` U+2019, `« »`, `—`, `–`), or VUE encyclopedic standards.
+Use `pravopys` whenever checking, normalizing, or auditing Ukrainian text against the official **2026 State Language Standard (`§§ 1–168`)**, typographic norms (`’` U+2019, `« »`, `—`, `–`), or encyclopedic editorial standards (`ENC001..ENC006`).
 
 ## Capabilities
-- **Deterministic Linter (`check_text` / `pravopys check`):** Evaluates 16 rule prefixes (`VOW..VUE`), respects `pravopys: noqa` inline suppressions, and distinguishes `safe` vs `unsafe` fixes.
+- **Deterministic Linter (`check_text` / `pravopys check`):** Evaluates 16 rule prefixes (`VOW..ENC`), respects `pravopys: noqa` inline suppressions, and distinguishes `safe` vs `unsafe` vs `display-only` fixes.
 - **Idempotent Formatter (`format_text` / `pravopys format`):** Guarantees `format(format(x)) == format(x)`, supports `--range` formatting, and respects `# pravopys: fmt: skip/off/on`.
 - **Protected-Span Isolation:** Never mutates Markdown fenced/inline code, URLs, LaTeX math, MediaWiki `[[...]]` / `{{...}}` / `<ref>...</ref>`, or `[1]` citations.
-- **5 Built-in Profiles:** `general` (`variant-policy="preserve"`), `academic`, `strict-2026`, `vue-manuscript`, `vue-portal`.
+- **Built-in Profiles:** `general` (`variant-policy="preserve"`), `academic`, `media`, `strict-2026`, `encyclopedic`, `encyclopedic-manuscript`, `encyclopedic-portal`.
+- **Canonical Browser Engine (`pravopys.web`):** Exposes `window.Pravopys2026` (`v1.1.0`) with 1:1 Python/JS parity, `compile_web_payload()`, and `build_standalone_js()`.
 - **12-Tool Stdio MCP Server:** Run `pravopys mcp` for tool-chaining inside agent workflows.
 
 ## Quick Commands

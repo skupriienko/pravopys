@@ -15,7 +15,15 @@ else:  # pragma: no cover
 
 
 VALID_PROFILES: frozenset[str] = frozenset(
-    {"general", "academic", "media", "strict-2026", "vue-manuscript", "vue-portal"}
+    {
+        "general",
+        "academic",
+        "media",
+        "strict-2026",
+        "encyclopedic",
+        "encyclopedic-manuscript",
+        "encyclopedic-portal",
+    }
 )
 VALID_VARIANT_POLICIES: frozenset[str] = frozenset({"preserve", "academic-main", "variant-b", "consistent-per-doc"})
 VALID_FEMINITIVE_POLICIES: frozenset[str] = frozenset({"normative", "official-masculine", "prefer-feminine"})
@@ -73,23 +81,23 @@ class PravopysConfig:
 
 def preset_defaults(profile: str) -> PravopysConfig:
     """Return built-in defaults for a named preset profile."""
-    if profile == "vue-manuscript":
+    if profile in ("encyclopedic", "encyclopedic-manuscript"):
         return PravopysConfig(
-            profile="vue-manuscript",
-            extend_select=("VUE",),
+            profile=profile,
+            extend_select=("ENC",),
             variant_policy="academic-main",
             feminitive_policy="normative",
             nbsp_style="unicode",
-            config_source="preset:vue-manuscript",
+            config_source=f"preset:{profile}",
         )
-    if profile == "vue-portal":
+    if profile == "encyclopedic-portal":
         return PravopysConfig(
-            profile="vue-portal",
-            extend_select=("VUE",),
+            profile="encyclopedic-portal",
+            extend_select=("ENC",),
             variant_policy="academic-main",
             feminitive_policy="normative",
             nbsp_style="html-entity",
-            config_source="preset:vue-portal",
+            config_source="preset:encyclopedic-portal",
         )
     if profile == "academic":
         return PravopysConfig(

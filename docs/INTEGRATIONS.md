@@ -5,7 +5,7 @@
 ```yaml
 repos:
   - repo: https://github.com/skupriienko/pravopys
-    rev: v1.0.0
+    rev: v1.1.0
     hooks:
       - id: pravopys-check
       - id: pravopys-format
@@ -64,5 +64,5 @@ Check Word manuscripts (`.docx`) paragraph-by-paragraph without breaking XML sty
 from pathlib import Path
 from pravopys import check_docx
 
-report = check_docx(Path("manuscript.docx"), profile="vue-manuscript")
+report = check_docx(Path("manuscript.docx"), profile="encyclopedic-manuscript")
 ```

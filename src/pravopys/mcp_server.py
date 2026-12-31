@@ -7,6 +7,7 @@ import sys
 import time
 from typing import Any
 
+from ._version import __version__
 from .config import export_json_schema, preset_defaults
 from .data import get_section_map, lookup_index
 from .formatter import format_text
@@ -23,7 +24,7 @@ MAX_MCP_LINE_BYTES = 4_194_304
 MCP_TOOLS: tuple[dict[str, Any], ...] = (
     {
         "name": "pravopys_check",
-        "description": "Lint Ukrainian text against SDM-2026 (§§ 1-168) and optional VUE canon.",
+        "description": "Lint Ukrainian text against SDM-2026 (§§ 1-168) and optional encyclopedic canon.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -95,7 +96,7 @@ MCP_TOOLS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "pravopys_lookup_index",
-        "description": "Search the compiled 8,942+ entry SDM-2026 Покажчик orthographic word index.",
+        "description": "Search the compiled 8,545-entry SDM-2026 Покажчик orthographic word index.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -285,7 +286,7 @@ class PravopysMCPServer:
                 "result": {
                     "protocolVersion": proto,
                     "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "pravopys-mcp", "version": "1.0.1"},
+                    "serverInfo": {"name": "pravopys-mcp", "version": __version__},
                 },
             }
 

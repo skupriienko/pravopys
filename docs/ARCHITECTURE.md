@@ -1,4 +1,4 @@
-# Architecture: `pravopys` (v1.0.3)
+# Architecture: `pravopys` (v1.1.0)
 
 `pravopys` is a zero-dependency Python (`>=3.10`) + Pure Safe Rust (`#![forbid(unsafe_code)]`) linter, span-safe idempotent formatter, Language Server Protocol (LSP) server, and 12-tool Stdio MCP server for the **Ukrainian Orthography 2026 State Language Standard (§§ 1–168)**.
 

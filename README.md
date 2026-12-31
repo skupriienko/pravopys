@@ -1,6 +1,6 @@
 # pravopys
 
-[![Version: 1.0.2](https://img.shields.io/badge/version-1.0.2-blue.svg)](CHANGELOG.md)
+[![Version: 1.1.0](https://img.shields.io/badge/version-1.1.0-blue.svg)](CHANGELOG.md)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Rust: 2021 (Pure Safe)](https://img.shields.io/badge/rust-safe%20%2B%200%20unsafe-orange.svg)](rust/Cargo.toml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
@@ -46,7 +46,7 @@ flowchart TD
     WIRE -->|"JSON-RPC / SQL / QLOOM / QUIPU"| BYPASS["Bypass Untouched (Law 01)"]
     WIRE -->|"Ukrainian Prose"| RUST["Pure Safe Rust / Python O(N) Scanner"]
     RUST --> SPANS["Protected Spans (Code, URL, LaTeX, Wiki, Citations)"]
-    SPANS --> LINT["16 Rule Prefixes (VOW..VUE) covering §§ 1–168"]
+    SPANS --> LINT["16 Rule Prefixes (VOW..ENC) covering §§ 1–168"]
     LINT --> FMT["Idempotent Span-Safe Formatter"]
     FMT --> FSM["7-Law Orthographic FSM + SVG Scorecard + SHA-256 Receipt"]
 ```
@@ -94,7 +94,7 @@ pravopys check article.md --fix --diff
 pravopys format docs/ --check
 pravopys format article.md --range 1:1-20:1
 
-# Inspect rules, defaults, preview rules, and 8,942-entry Покажчик
+# Inspect rules, defaults, preview rules, and 8,545-entry Покажчик
 pravopys default-rules
 pravopys preview
 pravopys rule APO007
@@ -103,7 +103,7 @@ pravopys section 36
 
 # Export JSON Schema or inspect resolved config
 pravopys config --schema
-pravopys config --profile vue-manuscript
+pravopys config --profile encyclopedic-manuscript
 
 # Launch Stdio LSP or 12-tool Stdio MCP server
 pravopys server
@@ -124,7 +124,7 @@ print(formatted)
 # Тест — «лапки», слово слово.
 
 entries = lookup_index("пів", limit=5)
-chain = run_pravopys_chain("Борзна — місто.", profile="vue-manuscript")
+chain = run_pravopys_chain("Борзна — місто.", profile="encyclopedic-manuscript")
 ```
 
 ---
@@ -150,7 +150,7 @@ chain = run_pravopys_chain("Борзна — місто.", profile="vue-manuscri
 | `PNC` | Punctuation & spacing | §§ 153–168 |
 | `TYP` | Typography (`’` U+2019, `« »`, `—`, `–`, homoglyphs) | Editorial Typographic Canon |
 | `VAR` | Parallel norm policy (`preserve` / `academic-main` / `consistent-per-doc`) | SDM-2026 Doublet Variants |
-| `VUE` | Great Ukrainian Encyclopedia Canon (`U+0301`, NPOV, DSTU 8302:2015) | VUE Editorial Standards |
+| `ENC` | Encyclopedic Editorial Canon (`U+0301`, NPOV, DSTU 8302:2015) | Encyclopedic Editorial Standards |
 
 See [`docs/RULES_REFERENCE.md`](docs/RULES_REFERENCE.md) for the complete reference and [`docs/CONFIGURATION_AND_SETTINGS.md`](docs/CONFIGURATION_AND_SETTINGS.md) for `pravopys.toml` / `[tool.pravopys]` settings.
 

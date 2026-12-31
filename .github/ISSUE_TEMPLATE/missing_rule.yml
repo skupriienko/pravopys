@@ -1,0 +1,37 @@
+name: Missing Orthography Rule (Відсутнє правило СДМ-2026)
+description: Propose a deterministic SDM-2026 (§§ 1–168) rule or lexicon addition.
+title: "[Rule] "
+labels: ["enhancement", "orthography"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Privacy Notice (Увага щодо приватності):** Do NOT paste private or unpublished manuscripts. Provide short synthetic examples only.
+  - type: input
+    id: section
+    attributes:
+      label: SDM-2026 Section Reference (Посилання на § СДМ-2026)
+      placeholder: "e.g., § 35, ч. 6, п. 4"
+    validations:
+      required: true
+  - type: input
+    id: bad_example
+    attributes:
+      label: Non-normative Example (Ненормативне написання)
+      placeholder: "e.g., пан-європейський"
+    validations:
+      required: true
+  - type: input
+    id: good_example
+    attributes:
+      label: Normative Example (Нормативне написання)
+      placeholder: "e.g., пан’європейський"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Edge Cases & Homograph Risks (Винятки й ризики омографів)
+      placeholder: Note any homographs or contexts where auto-fix must stay unsafe or display-only.
+    validations:
+      required: false

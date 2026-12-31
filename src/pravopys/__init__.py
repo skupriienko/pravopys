@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ._version import __version__
 from .config import PravopysConfig, export_json_schema, load_config, preset_defaults
 from .data import get_section_map, load_index_lexicon, load_sections, lookup_index
 from .docx_adapter import check_docx
@@ -13,8 +14,6 @@ from .pipeline import run_pravopys_chain
 from .rules.catalog import PREFIX_DESCRIPTIONS, RULE_REGISTRY, get_rule, list_rules
 from .rust_bridge import is_rust_available, scan_text_fast
 from .svg import render_scorecard_svg
-
-__version__ = "1.0.3"
 
 __all__ = [
     "PREFIX_DESCRIPTIONS",

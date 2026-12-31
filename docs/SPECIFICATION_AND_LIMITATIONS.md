@@ -3,8 +3,8 @@
 ## 1. Normative Basis
 
 `pravopys` implements deterministic rules compiled from:
-1. **State Language Standard:** *Український правопис* (`sdm-ukrayinskii-pravopis-vidannia.md`, NKSCDM Decision No. 47 of 2026-03-01 / CMU Resolution No. 437), covering all **168 paragraphs (`§§ 1–168`)** and **8,942 `Покажчик` entries**.
-2. **Typography & Editorial Standards:** DSTU 3582:2013 (abbreviations), DSTU 8302:2015 (bibliographic citations), and VUE (Great Ukrainian Encyclopedia) manuscript & portal canon.
+1. **State Language Standard:** *Український правопис* (`sdm-ukrayinskii-pravopis-vidannia.pdf`, 426 pages, NKSCDM Decision No. 47 of 2026-03-01 / VRU Resolution No. 4764-IX of 2026-01-15 / CMU Resolution No. 398 of 2026-03-27 repealing Resolution No. 437, effective 2026-03-28), covering all **168 paragraphs (`§§ 1–168`)** and **8,545 `Покажчик` entries**.
+2. **Typography & Editorial Standards:** DSTU 3582:2013 (abbreviations), DSTU 8302:2015 (bibliographic citations), and encyclopedic manuscript & portal style canon (`ENC001..ENC006`).
 
 ## 2. Formal Invariants (7-Law FSM)
 

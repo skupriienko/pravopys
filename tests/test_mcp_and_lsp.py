@@ -1,4 +1,4 @@
-"""Tests for 12-tool MCP server, LSP server, FSM fuzzer, and VUE Canon."""
+"""Tests for 12-tool MCP server, LSP server, FSM fuzzer, and Encyclopedic Canon."""
 
 from __future__ import annotations
 
@@ -93,13 +93,13 @@ def test_lsp_server_lifecycle_and_actions() -> None:
     assert "LOAN126" in hover[0]["result"]["contents"]["value"]
 
 
-def test_vue_canon_and_fsm_wire_bypass() -> None:
-    vue_text = "Борзна — місто. На сьогодні видатний проект [1] описано у травні місяці. К. : Наукова думка, 2020. Див. Вікіпедія."
-    res = check_text(vue_text, config=preset_defaults("vue-manuscript"))
+def test_encyclopedic_canon_and_fsm_wire_bypass() -> None:
+    enc_text = "Борзна — місто. На сьогодні видатний проект [1] описано у травні місяці. К. : Наукова думка, 2020. Див. Вікіпедія."
+    res = check_text(enc_text, config=preset_defaults("encyclopedic-manuscript"))
     codes = {d.code for d in res.diagnostics}
-    assert {"VUE001", "VUE002", "VUE003", "VUE004", "VUE005", "VUE006", "LOAN126"}.issubset(codes)
+    assert {"ENC001", "ENC002", "ENC003", "ENC004", "ENC005", "ENC006", "LOAN126"}.issubset(codes)
     # [1] citation must remain untouched
-    fixed = check_text(vue_text, config=preset_defaults("vue-manuscript"), fix=True).fixed_text or ""
+    fixed = check_text(enc_text, config=preset_defaults("encyclopedic-manuscript"), fix=True).fixed_text or ""
     assert "[1]" in fixed
     assert "Київ : Наукова думка" in fixed
 

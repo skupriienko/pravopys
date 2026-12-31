@@ -13,7 +13,7 @@ def check_docx(
     path: Path,
     *,
     config: PravopysConfig | None = None,
-    profile: str = "vue-manuscript",
+    profile: str = "encyclopedic-manuscript",
     fix: bool = False,
     output_path: Path | None = None,
 ) -> dict[str, Any]:

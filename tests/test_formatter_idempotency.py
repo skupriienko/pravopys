@@ -33,8 +33,8 @@ def test_formatter_range_and_noqa() -> None:
     assert check_text(suppressed).passed is True
 
 
-def test_vue_portal_nbsp_entity() -> None:
-    cfg = preset_defaults("vue-portal")
+def test_encyclopedic_portal_nbsp_entity() -> None:
+    cfg = preset_defaults("encyclopedic-portal")
     out = format_text("Шевченко Т. Г.", cfg)
     assert out == "Шевченко&nbsp;Т.&nbsp;Г."
 

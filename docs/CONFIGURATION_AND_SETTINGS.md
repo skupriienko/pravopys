@@ -12,7 +12,7 @@
 ## Full TOML Example (`pravopys.toml`)
 
 ```toml
-profile = "general"          # general | academic | strict-2026 | vue-manuscript | vue-portal
+profile = "general"          # general | academic | media | strict-2026 | encyclopedic | encyclopedic-manuscript | encyclopedic-portal
 extend = "../base.pravopys.toml"
 line-length = 100
 preview = false
@@ -32,7 +32,7 @@ fixable = ["ALL"]
 unfixable = ["INF104"]
 
 [lint.per-file-ignores]
-"docs/drafts/*.md" = ["VUE001", "TYP004"]
+"docs/drafts/*.md" = ["ENC001", "TYP004"]
 
 [format]
 quote-style = "guillemets"       # guillemets | preserve

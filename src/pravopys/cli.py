@@ -9,6 +9,7 @@ import time
 from dataclasses import replace
 from pathlib import Path
 
+from ._version import __version__
 from .config import PravopysConfig, dump_json_schema, load_config
 from .data import get_section_map, lookup_index
 from .formatter import format_text
@@ -20,7 +21,6 @@ from .pipeline import run_pravopys_chain
 from .rules.catalog import PREFIX_DESCRIPTIONS, get_rule, list_rules
 from .svg import render_scorecard_svg
 
-__version__ = "1.0.1"
 _TEXT_EXTS = {".md", ".txt", ".rst", ".wiki", ".html"}
 
 
@@ -68,7 +68,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_check.add_argument("--extend-select", help="Additional rule codes/prefixes")
     p_check.add_argument("--ignore", help="Comma-separated rules to ignore")
     p_check.add_argument(
-        "--profile", help="Preset profile (general, academic, media, strict-2026, vue-manuscript, vue-portal)"
+        "--profile",
+        help="Preset profile (general, academic, media, strict-2026, encyclopedic, encyclopedic-manuscript, encyclopedic-portal)",
     )
     p_check.add_argument("--config", type=Path, help="Explicit config file path")
     p_check.add_argument("--isolated", action="store_true", help="Ignore config files")

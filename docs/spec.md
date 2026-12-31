@@ -1,7 +1,7 @@
 # Pravopys Technical Specification (`docs/spec.md`)
 
 **Standard:** Ukrainian Orthography 2026 (NKSCDM `§§ 1–168`)  
-**Package Version:** `1.0.2`
+**Package Version:** `1.1.0`
 
 ## 1. Overview
 
@@ -9,8 +9,8 @@
 
 ## 2. Dataset & Rule Registry (`data.py`, `rules/catalog.py`)
 
-- **Official 2026 Dataset:** Compiled 168 paragraphs (`§§ 1–168`, `sections.json`) and 8,942 `Покажчик` lexicon entries (`index_lexicon.json`) accessed via `load_sections()`, `get_section_map()`, `load_index_lexicon()`, `lookup_index()`.
-- **Rule Prefixes (`PREFIX_DESCRIPTIONS`, `RULE_REGISTRY`):** 18 rule prefixes (`VOW`, `CON`, `EUP`, `APO`, `SFT`, `ALT`, `FOR`, `PRE`, `SUF`, `CMP`, `CAP`, `INF`, `LOAN`, `PRP`, `PNC`, `TYP`, `VAR`, `VUE`) with `FixSafety` (`safe`, `unsafe`, `display-only`) and inline `noqa` suppression.
+- **Official 2026 Dataset:** Compiled 168 paragraphs (`§§ 1–168`, `sections.json`) and 8,545 `Покажчик` lexicon entries (`index_lexicon.json`) accessed via `load_sections()`, `get_section_map()`, `load_index_lexicon()`, `lookup_index()`.
+- **Rule Prefixes (`PREFIX_DESCRIPTIONS`, `RULE_REGISTRY`):** 16 rule prefixes (`VOW`, `CON`, `APO`, `EUP`, `SFT`, `SMP`, `PFX`, `CMP`, `CAP`, `INF`, `LOAN`, `PRP`, `PNC`, `TYP`, `VAR`, `ENC`) with `FixSafety` (`safe`, `unsafe`, `display-only`) and inline `noqa` suppression.
 
 ## 3. Linter, Formatter & FSM (`linter.py`, `formatter.py`, `fsm.py`, `pipeline.py`)
 
@@ -21,10 +21,11 @@
 ## 4. Configuration (`config.py`)
 
 - **Discovery:** `pravopys.toml`, `.pravopys.toml`, `pyproject.toml`, `~/.config/pravopys/config.toml` via `load_config()`.
-- **Presets (`preset_defaults`):** `general`, `academic`, `strict-2026`, `vue-manuscript`, `vue-portal`.
+- **Presets (`preset_defaults`):** `general`, `academic`, `media`, `strict-2026`, `encyclopedic`, `encyclopedic-manuscript`, `encyclopedic-portal`.
 - **Schema:** `export_json_schema()`.
 
 ## 5. Architecture & Tooling
 
 - **Pure Safe Rust Scanner (`rust/`):** `#![forbid(unsafe_code)]` `O(N)` UTF-8 scanner (`pravopys-rs`) for protected spans, Cyrillic/Latin homoglyphs, non-Ukrainian Cyrillic characters (`ы`, `э`, `ё`, `ъ`), and typographic defects over a length-prefixed stdio pipe (`rust_bridge.py`: `is_rust_available`, `scan_text_fast`), with 1:1 pure-Python fallback.
+- **Browser/Node Engine (`src/pravopys/web/`):** Canonical `window.Pravopys2026` JS engine (`engine.js`) and compact payload bundler (`bundle.py`: `compile_web_payload`, `build_standalone_js`) with zero external dependencies and 1:1 Python/JS parity.
 - **CLI, LSP & MCP:** `pravopys` CLI (`check`, `format`, `rule`, `rules`, `index`, `explain`, `config`, `schema`, `server`, `mcp`), Stdio LSP (`lsp_server.py`), and 12-tool Stdio JSON-RPC 2.0 MCP server (`mcp_server.py`).

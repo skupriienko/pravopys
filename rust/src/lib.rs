@@ -46,8 +46,53 @@ fn is_russian_only(c: char) -> bool {
 }
 
 #[inline]
+fn is_iotated(c: char) -> bool {
+    matches!(c, 'я' | 'ю' | 'є' | 'ї' | 'Я' | 'Ю' | 'Є' | 'Ї')
+}
+
+#[inline]
+fn is_confusable_apos(c: char) -> bool {
+    matches!(c, '\'' | '`' | '´' | '‘' | 'ʼ')
+}
+
+#[inline]
 fn is_word_char(c: char) -> bool {
-    is_cyrillic(c) || is_latin(c) || c == '\u{0301}' || c == '\u{0300}' || c == '’' || c == '\''
+    is_cyrillic(c)
+        || is_latin(c)
+        || c == '\u{0301}'
+        || c == '\u{0300}'
+        || c == '’'
+        || is_confusable_apos(c)
+}
+
+#[inline]
+fn is_backtick_apostrophe(chars: &[(usize, char)], pos: usize) -> bool {
+    if pos == 0 || pos + 1 >= chars.len() {
+        return false;
+    }
+    let mut prev = chars[pos - 1].1;
+    if (prev == '\u{0301}' || prev == '\u{0300}') && pos >= 2 {
+        prev = chars[pos - 2].1;
+    }
+    let next = chars[pos + 1].1;
+    is_cyrillic(prev) && is_iotated(next)
+}
+
+fn match_protected_block_tag(rem: &str) -> Option<&'static str> {
+    const TAGS: [&str; 6] = ["ref", "math", "code", "pre", "nowiki", "syntaxhighlight"];
+    if !rem.starts_with('<') {
+        return None;
+    }
+    let after = &rem[1..];
+    for tag in TAGS {
+        if after.len() >= tag.len() && after[..tag.len()].eq_ignore_ascii_case(tag) {
+            let next_byte = after.as_bytes().get(tag.len()).copied();
+            if matches!(next_byte, Some(b'>' | b'/' | b' ' | b'\t' | b'\n' | b'\r')) {
+                return Some(tag);
+            }
+        }
+    }
+    None
 }
 
 fn json_escape(s: &str) -> String {
@@ -108,7 +153,6 @@ pub fn scan_text(text: &str) -> String {
         }
     }
 
-    // Helper to get slice from char index
     let slice_from = |ci: usize| -> &str {
         if ci < n {
             &text[chars[ci].0..]
@@ -154,26 +198,33 @@ pub fn scan_text(text: &str) -> String {
             continue;
         }
 
-        // Inline backtick code
-        if ch == '`' {
+        // Inline backtick code (skip Ukrainian backtick apostrophes like м`яч)
+        if ch == '`' && !is_backtick_apostrophe(&chars, i) {
             let start = i;
-            i += 1;
-            while i < n && chars[i].1 != '`' && chars[i].1 != '\n' {
-                i += 1;
+            let mut j = i + 1;
+            let mut closed = false;
+            while j < n && chars[j].1 != '\n' {
+                if chars[j].1 == '`' && !is_backtick_apostrophe(&chars, j) {
+                    closed = true;
+                    j += 1;
+                    break;
+                }
+                j += 1;
             }
-            if i < n && chars[i].1 == '`' {
-                i += 1;
+            if closed {
+                protected.push(Span {
+                    start,
+                    end: j,
+                    kind: "inline_code",
+                });
+                i = j;
+                continue;
             }
-            protected.push(Span {
-                start,
-                end: i,
-                kind: "inline_code",
-            });
-            continue;
         }
 
-        // URLs
         let rem = slice_from(i);
+
+        // URLs
         if rem.starts_with("https://") || rem.starts_with("http://") {
             let start = i;
             while i < n && !chars[i].1.is_whitespace() && !matches!(chars[i].1, ')' | ']' | '>' | '"' | '\'') {
@@ -187,20 +238,75 @@ pub fn scan_text(text: &str) -> String {
             continue;
         }
 
-        // MediaWiki links [[...]] or templates {{...}}
-        if rem.starts_with("[[") || rem.starts_with("{{") {
-            let close = if rem.starts_with("[[") { "]]" } else { "}}" };
+        // MediaWiki links [[Target]] or [[Target|Display]]
+        if rem.starts_with("[[") {
             let start = i;
-            i += 2;
-            while i < n {
-                if slice_from(i).starts_with(close) {
-                    i += 2;
+            let mut j = i + 2;
+            let mut pipe_pos: Option<usize> = None;
+            let mut found = false;
+            while j + 1 < n {
+                if chars[j].1 == '\n' {
                     break;
                 }
-                if chars[i].1 == '\n' {
-                    line_count += 1;
+                if chars[j].1 == '|' && pipe_pos.is_none() {
+                    pipe_pos = Some(j);
+                } else if slice_from(j).starts_with("]]") {
+                    if let Some(pp) = pipe_pos {
+                        protected.push(Span {
+                            start,
+                            end: pp + 1,
+                            kind: "mediawiki",
+                        });
+                        // Defer closing ]] by returning immediately to pp + 1 so display text is scanned
+                        protected.push(Span {
+                            start: j,
+                            end: j + 2,
+                            kind: "mediawiki",
+                        });
+                        i = pp + 1;
+                    } else {
+                        protected.push(Span {
+                            start,
+                            end: j + 2,
+                            kind: "mediawiki",
+                        });
+                        i = j + 2;
+                    }
+                    found = true;
+                    break;
                 }
-                i += 1;
+                j += 1;
+            }
+            if found {
+                continue;
+            }
+        }
+
+        // Skip closing ]] already protected by a piped wikilink
+        if rem.starts_with("]]") && protected.iter().any(|sp| sp.start == i && sp.end == i + 2) {
+            i += 2;
+            continue;
+        }
+
+        // MediaWiki templates {{...}} (with nesting)
+        if rem.starts_with("{{") {
+            let start = i;
+            let mut depth = 1usize;
+            i += 2;
+            while i < n && depth > 0 {
+                let s = slice_from(i);
+                if s.starts_with("{{") {
+                    depth += 1;
+                    i += 2;
+                } else if s.starts_with("}}") {
+                    depth -= 1;
+                    i += 2;
+                } else {
+                    if chars[i].1 == '\n' {
+                        line_count += 1;
+                    }
+                    i += 1;
+                }
             }
             protected.push(Span {
                 start,
@@ -228,26 +334,102 @@ pub fn scan_text(text: &str) -> String {
             }
         }
 
-        // LaTeX $...$
-        if ch == '$' && !rem.starts_with("$$") {
+        // LaTeX $$...$$ or $...$
+        if ch == '$' {
+            if rem.starts_with("$$") {
+                let start = i;
+                let mut j = i + 2;
+                let mut closed = false;
+                while j + 1 < n {
+                    if slice_from(j).starts_with("$$") {
+                        j += 2;
+                        closed = true;
+                        break;
+                    }
+                    if chars[j].1 == '\n' {
+                        line_count += 1;
+                    }
+                    j += 1;
+                }
+                if closed {
+                    protected.push(Span {
+                        start,
+                        end: j,
+                        kind: "latex",
+                    });
+                    i = j;
+                    continue;
+                }
+            } else {
+                let start = i;
+                let mut j = i + 1;
+                let mut closed = false;
+                while j < n && chars[j].1 != '\n' {
+                    if chars[j].1 == '$' {
+                        closed = true;
+                        j += 1;
+                        break;
+                    }
+                    j += 1;
+                }
+                if closed && j - start > 2 {
+                    protected.push(Span {
+                        start,
+                        end: j,
+                        kind: "latex",
+                    });
+                    i = j;
+                    continue;
+                }
+            }
+        }
+
+        // Protected HTML/MediaWiki block tags (<ref>, <math>, <code>, <pre>, <nowiki>, <syntaxhighlight>)
+        if let Some(tag_name) = match_protected_block_tag(rem) {
             let start = i;
-            let mut j = i + 1;
-            let mut closed = false;
-            while j < n && chars[j].1 != '\n' {
-                if chars[j].1 == '$' {
-                    closed = true;
+            let mut j = i + 1 + tag_name.len();
+            let mut self_closing = false;
+            let mut open_closed = false;
+            while j < n {
+                if chars[j].1 == '\n' {
+                    line_count += 1;
+                }
+                if chars[j].1 == '>' {
+                    self_closing = j > 0 && chars[j - 1].1 == '/';
+                    open_closed = true;
                     j += 1;
                     break;
                 }
                 j += 1;
             }
-            if closed && j - start > 2 {
+            if open_closed {
+                if !self_closing {
+                    let close_needle = format!("</{}", tag_name);
+                    let mut k = j;
+                    while k < n {
+                        let s = slice_from(k);
+                        if s.len() >= close_needle.len() && s[..close_needle.len()].eq_ignore_ascii_case(&close_needle) {
+                            let mut end_k = k + close_needle.len();
+                            while end_k < n && chars[end_k].1 != '>' {
+                                end_k += 1;
+                            }
+                            if end_k < n && chars[end_k].1 == '>' {
+                                j = end_k + 1;
+                                break;
+                            }
+                        }
+                        if chars[k].1 == '\n' {
+                            line_count += 1;
+                        }
+                        k += 1;
+                    }
+                }
                 protected.push(Span {
                     start,
-                    end: j,
-                    kind: "latex",
+                    end: j.min(n),
+                    kind: "html_tag",
                 });
-                i = j;
+                i = j.min(n);
                 continue;
             }
         }
@@ -290,7 +472,7 @@ pub fn scan_text(text: &str) -> String {
                 kind: "spaced_hyphen",
             });
         }
-        if ch == '"' {
+        if ch == '"' && !(i > 0 && chars[i - 1].1.is_ascii_digit()) {
             typo_hits.push(TypoHit {
                 start: i,
                 end: i + 1,
@@ -300,49 +482,69 @@ pub fn scan_text(text: &str) -> String {
 
         // Word tokenization
         if is_word_char(ch) {
-            let start = i;
-            let mut has_cyr = false;
-            let mut has_lat = false;
-            let mut has_ascii_apos = false;
+            let raw_start = i;
             while i < n && is_word_char(chars[i].1) {
-                let c = chars[i].1;
-                if is_cyrillic(c) {
-                    has_cyr = true;
-                    if is_russian_only(c) {
-                        russian_hits.push(RussianHit { pos: i, ch: c });
-                    }
-                } else if is_latin(c) {
-                    has_lat = true;
-                } else if c == '\'' {
-                    has_ascii_apos = true;
+                if chars[i].1 == '`' && !is_backtick_apostrophe(&chars, i) {
+                    break;
                 }
                 i += 1;
             }
-            word_count += 1;
-            if has_cyr {
-                cyrillic_word_count += 1;
+            let mut start = raw_start;
+            let mut end = i;
+            while start < end && (chars[start].1 == '’' || is_confusable_apos(chars[start].1)) {
+                start += 1;
             }
-            if has_cyr && has_lat {
-                let b_start = chars[start].0;
-                let b_end = if i < n { chars[i].0 } else { text.len() };
-                mixed_tokens.push(MixedToken {
-                    start,
-                    end: i,
-                    token: text[b_start..b_end].to_string(),
-                });
+            while end > start && (chars[end - 1].1 == '’' || is_confusable_apos(chars[end - 1].1)) {
+                end -= 1;
             }
-            if has_cyr && has_ascii_apos {
-                typo_hits.push(TypoHit {
-                    start,
-                    end: i,
-                    kind: "ascii_apostrophe",
-                });
+            if start < end {
+                let mut has_cyr = false;
+                let mut has_lat = false;
+                let mut has_conf_apos = false;
+                for pos in start..end {
+                    let c = chars[pos].1;
+                    if is_cyrillic(c) {
+                        has_cyr = true;
+                        if is_russian_only(c) {
+                            russian_hits.push(RussianHit { pos, ch: c });
+                        }
+                    } else if is_latin(c) {
+                        has_lat = true;
+                    } else if is_confusable_apos(c) {
+                        has_conf_apos = true;
+                    }
+                }
+                word_count += 1;
+                if has_cyr {
+                    cyrillic_word_count += 1;
+                }
+                if has_cyr && has_lat {
+                    let b_start = chars[start].0;
+                    let b_end = if end < n { chars[end].0 } else { text.len() };
+                    mixed_tokens.push(MixedToken {
+                        start,
+                        end,
+                        token: text[b_start..b_end].to_string(),
+                    });
+                }
+                if has_cyr && has_conf_apos {
+                    typo_hits.push(TypoHit {
+                        start,
+                        end,
+                        kind: "ascii_apostrophe",
+                    });
+                }
+            }
+            if i == raw_start {
+                i += 1;
             }
             continue;
         }
 
         i += 1;
     }
+
+    protected.sort_by_key(|sp| sp.start);
 
     // Build JSON output without external dependencies
     let mut json = String::with_capacity(512);
@@ -432,6 +634,20 @@ mod tests {
         assert!(res.contains("\"russian_letter_hits\":[["));
         assert!(res.contains("\"ascii_apostrophe\""));
         assert!(res.contains("\"straight_quote\""));
+    }
+
+    #[test]
+    fn test_piped_wikilink_exposes_display_text() {
+        let sample = "[[Проект (значення)|проект]] і [[Проект]]";
+        let res = scan_text(sample);
+        assert!(res.contains("\"cyrillic_word_count\":2"));
+    }
+
+    #[test]
+    fn test_inch_mark_not_flagged_as_straight_quote() {
+        let sample = "Монітор 15\" працює.";
+        let res = scan_text(sample);
+        assert!(!res.contains("\"straight_quote\""));
     }
 
     #[test]

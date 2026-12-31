@@ -9,6 +9,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from ._version import __version__
 from .config import PravopysConfig
 from .models import Diagnostic, FixSafety, LintResult
 from .rules.evaluators import evaluate_rules
@@ -228,7 +229,7 @@ def format_diagnostics(results: list[LintResult], output_format: str = "full") -
             "version": "2.1.0",
             "runs": [
                 {
-                    "tool": {"driver": {"name": "pravopys", "version": "1.0.1"}},
+                    "tool": {"driver": {"name": "pravopys", "version": __version__}},
                     "results": [
                         {
                             "ruleId": d.code,

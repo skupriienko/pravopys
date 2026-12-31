@@ -33,7 +33,7 @@ def test_all_168_sections_covered_and_indexed() -> None:
 
 
 def test_rust_and_python_scanner_parity() -> None:
-    sample = 'Текст `code` [1] [[ВУЕ]] https://vue.gov.ua м\'яч пiдпис и ы "лапки"  слово.'
+    sample = 'Текст `code` [1] [[Енциклопедія]] https://mova.gov.ua м\'яч пiдпис и ы "лапки"  слово.'
     py_scan = scan_text_fast(sample, force_python=True)
     assert py_scan["backend"] == "python"
     assert len(py_scan["protected_spans"]) >= 4
@@ -78,7 +78,7 @@ def test_protected_spans_never_corrupted() -> None:
         "# проект веб-сайт м'яч грунт\n"
         "url = 'https://example.com/проект'\n"
         "```\n"
-        "Посилання https://vue.gov.ua/проект і `веб-сайт` [1] залишаються незмінними.\n"
+        "Посилання https://mova.gov.ua/проект і `веб-сайт` [1] залишаються незмінними.\n"
     )
     res = check_text(sample, fix=True)
     assert res.fixed_text == sample

@@ -57,7 +57,7 @@ class Fix:
 
 @dataclass(frozen=True, slots=True)
 class Diagnostic:
-    """Single orthographic, punctuation, typography, or VUE canon finding."""
+    """Single orthographic, punctuation, typography, or encyclopedic canon finding."""
 
     code: str
     rule_name: str
@@ -109,7 +109,15 @@ class RuleSpec:
     fix_safety: FixSafety = FixSafety.SAFE
     default_enabled: bool = True
     preview: bool = False
-    profiles: tuple[str, ...] = ("general", "academic", "media", "strict-2026", "vue-manuscript", "vue-portal")
+    profiles: tuple[str, ...] = (
+        "general",
+        "academic",
+        "media",
+        "strict-2026",
+        "encyclopedic",
+        "encyclopedic-manuscript",
+        "encyclopedic-portal",
+    )
 
     def to_dict(self) -> dict[str, Any]:
         return {
